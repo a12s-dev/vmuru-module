@@ -1,143 +1,132 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1313">
 <meta name="color-scheme" content="dark">
 <title>Vmuru Tuner</title>
-<link rel="stylesheet" href="style.css">
+<link rel="preload" href="fonts/google-sans-flex.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/system.css">
+<link rel="stylesheet" href="css/app.css">
+<script>
+  // Motion scheme bootstrap (runs before paint): Expressive by default, Lite on weak hardware / reduced motion when set to Auto.
+  (function () {
+    var r = document.documentElement, rd = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    var n = navigator, weak = matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      (n.deviceMemory !== undefined && n.deviceMemory <= 2) || (n.hardwareConcurrency !== undefined && n.hardwareConcurrency <= 2) ||
+      (n.connection && n.connection.saveData === true);
+    try { if (sessionStorage.getItem('motion-probe') === 'slow') weak = true; } catch (e) {}
+    var raw = rd('motion') || 'expressive', pref = raw === 'full' ? 'expressive' : raw;
+    r.dataset.motionAuto = weak ? 'lite' : 'expressive';
+    r.dataset.motionPref = pref;
+    r.dataset.motion = pref === 'auto' ? r.dataset.motionAuto : pref;
+  })();
+</script>
 </head>
 <body>
-<header class="appbar">
-  <div class="brand">
-    <span class="logo msr fill">bolt</span>
-    <div><h1>Vmuru</h1><span class="sub">Kernel Tuner · Galaxy A12s</span></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-7 5 14 2.5-7h4"/></symbol><symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5"/><rect x="10" y="10" width="4" height="4" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></symbol><symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3 4.5 7.2v9.6L12 21l7.5-4.2V7.2z"/><path d="M4.5 7.2 12 11.5l7.5-4.3M12 11.5V21"/></symbol><symbol id="i-ram" viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="9.5" rx="2.2"/><path d="M7 16v2.5M12 16v2.5M17 16v2.5M7.5 10.5v1M12 10.5v1M16.5 10.5v1"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h8.5M17.5 7H20M4 17h2.5M11.5 17H20"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></symbol><symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3.2"/><path d="m7.5 10 3 2.4-3 2.4M13 15h3.8"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M5.5 4h10.8L20 7.7V18.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4z"/><path d="M8 4v4.5h7V4M8 20v-6h8v6"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v4.2h-4.2"/></symbol><symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol><symbol id="i-thermo" viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 10v6.5"/></symbol><symbol id="i-battery" viewBox="0 0 24 24"><rect x="3" y="7.5" width="16" height="9" rx="2.5"/><path d="M21.5 11v2M7 12h4"/></symbol><symbol id="i-leaf" viewBox="0 0 24 24"><path d="M6 19C5 10 11 5 19 5c0 8-5 14-13 14z"/><path d="M6 19c2-4 5-7 9-9"/></symbol><symbol id="i-balance" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/></symbol><symbol id="i-gamepad" viewBox="0 0 24 24"><path d="M7.5 8h9a4 4 0 0 1 3.9 4.8l-.7 3.4a2.2 2.2 0 0 1-3.9.8L14.6 15H9.4l-1.2 2a2.2 2.2 0 0 1-3.9-.8l-.7-3.4A4 4 0 0 1 7.5 8z"/><path d="M8 10.5v3M6.5 12h3M15.5 11.3h.01M17.5 13h.01"/></symbol><symbol id="i-sparkle" viewBox="0 0 24 24"><path d="m12 3 2 6 6 3-6 3-2 6-2-6-6-3 6-3z"/></symbol><symbol id="i-motion-off" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m5.8 5.8 12.4 12.4"/></symbol><symbol id="i-auto" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 0 1-13.2 4.9M4.5 12a7.5 7.5 0 0 1 13.2-4.9"/><path d="M17.8 3.5v4h-4M6.2 20.5v-4h4"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8h.01"/></symbol><symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2h.01"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol><symbol id="i-touch" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M7.7 7.7a6.1 6.1 0 0 0 0 8.6M16.3 7.7a6.1 6.1 0 0 1 0 8.6M4.7 4.7a10.4 10.4 0 0 0 0 14.6M19.3 4.7a10.4 10.4 0 0 1 0 14.6"/></symbol><symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M10.5 18.5h3"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 3 7.5 3v5.5c0 4.6-3 8-7.5 9.5-4.5-1.5-7.5-4.9-7.5-9.5V6z"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3.5h6.5L19 9v10.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1z"/><path d="M13.5 3.5V9H19"/></symbol><symbol id="i-speed" viewBox="0 0 24 24"><path d="M4.2 17a8.5 8.5 0 1 1 15.6 0"/><path d="m12 13 4-4.5"/></symbol></defs></svg>
+
+<a class="skip-link btn btn-filled" href="#main">Skip to content</a>
+
+<header class="site-header" id="header">
+  <div class="top-bar">
+    <nav class="trail" aria-label="Vmuru Tuner">
+      <button class="brand state morph-host" id="brand" type="button" aria-label="Device and module info">
+        <span class="mark" aria-hidden="true">
+          <svg class="mark-shape" viewBox="0 0 1 1"><path id="mark-path" d=""/></svg>
+          <svg class="icon mark-glyph" style="--icon-size:22px"><use href="#i-bolt"/></svg>
+        </span>
+        <span class="name">Vmuru</span>
+      </button>
+      <svg class="icon sep hide-mobile" style="--icon-size:24px" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+      <span class="crumb-chip hide-mobile">
+        <span class="chip-icon" aria-hidden="true"><svg class="icon" style="--icon-size:20px"><use href="#i-phone"/></svg></span>
+        <span class="chip-text"><span class="chip-name" id="dev-name">Galaxy A12s</span><span class="chip-sub" id="kernel-ver">Connecting…</span></span>
+      </span>
+    </nav>
+    <button class="btn btn-outlined square motion-toggle" type="button" data-motion-toggle>
+      <svg class="icon" data-motion-icon aria-hidden="true"><use href="#i-sparkle"/></svg>
+      <span class="motion-text">Motion: <span data-motion-label>Expressive</span></span>
+    </button>
   </div>
-  <span class="spacer"></span>
-  <span class="chip accent"><span class="msr">memory</span><span id="kernel-ver">…</span></span>
+  <div class="header-wavy" id="busy" aria-hidden="true"><div class="wavy-progress wavy-linear compact" data-wavy="indeterminate"><svg class="wavy-canvas" viewBox="0 0 100 12" preserveAspectRatio="none"><path class="wavy-track"/><path class="wavy-active"/></svg></div></div>
 </header>
 
-<div id="loading" class="loading"><span class="spin"></span> Connecting to KernelSU…</div>
-<div id="nosu" class="console hidden">KernelSU WebUI API not found. Open this page inside the KernelSU / SukiSU manager.</div>
-
-<main id="app" class="hidden">
-  <!-- ============ Live status ============ -->
-  <div class="section-title"><span class="msr">motion_photos_auto</span> Live status
-    <span class="spacer"></span><span class="chip" id="refresh-chip"><span class="msr">update</span> refreshing</span>
-  </div>
-  <div class="tiles">
-    <div class="tile" id="tile-l0"><div class="k"><span class="msr">memory</span> LITTLE0</div><div class="v"><span id="v-l0">–</span><small> °C</small></div><div class="meter"><i id="m-l0" style="width:0"></i></div></div>
-    <div class="tile" id="tile-l1"><div class="k"><span class="msr">memory</span> LITTLE1</div><div class="v"><span id="v-l1">–</span><small> °C</small></div><div class="meter"><i id="m-l1" style="width:0"></i></div></div>
-    <div class="tile" id="tile-g3d"><div class="k"><span class="msr">animation</span> GPU</div><div class="v"><span id="v-g3d">–</span><small> °C</small></div><div class="meter"><i id="m-g3d" style="width:0"></i></div></div>
-    <div class="tile" id="tile-batt"><div class="k"><span class="msr">bolt</span> Battery</div><div class="v"><span id="v-batt">–</span><small> °C</small></div><div class="meter"><i id="m-batt" style="width:0"></i></div></div>
-    <div class="tile"><div class="k"><span class="msr">memory</span> CPU 0–3</div><div class="v"><span id="v-cpu0">–</span><small> MHz</small></div></div>
-    <div class="tile"><div class="k"><span class="msr">memory</span> CPU 4–7</div><div class="v"><span id="v-cpu4">–</span><small> MHz</small></div></div>
-    <div class="tile"><div class="k"><span class="msr">animation</span> GPU clock</div><div class="v"><span id="v-gpu">–</span><small> MHz</small></div></div>
-    <div class="tile"><div class="k"><span class="msr">deployed_code</span> MIF bus</div><div class="v"><span id="v-mif">–</span><small> MHz</small></div></div>
+<main id="main">
+  <div class="boot" id="boot">
+    <div class="loading-indicator contained big" role="progressbar" aria-label="Connecting to KernelSU" data-loading-indicator><svg viewBox="0 0 1 1" aria-hidden="true"><path d=""/></svg></div>
+    <p class="boot-text">Connecting to KernelSU…</p>
   </div>
 
-  <!-- ============ Presets ============ -->
-  <div class="section-title"><span class="msr">bolt</span> Profiles</div>
-  <div class="segmented" id="presets">
-    <button data-preset="eco"><span class="msr">motion_photos_off</span>Eco</button>
-    <button data-preset="balanced"><span class="msr">motion_photos_auto</span>Balanced</button>
-    <button data-preset="performance"><span class="msr">bolt</span>Perf</button>
-    <button data-preset="gaming"><span class="msr">animation</span>Gaming</button>
+  <div class="empty" id="nosu" hidden>
+    <span class="shape-icon morph-host" data-morph="Gem>Pentagon" data-alive style="--shape-icon-size:72px;--shape-bg:var(--md-sys-color-error-container);--shape-fg:var(--md-sys-color-on-error-container)"><svg class="shape-bg" viewBox="0 0 1 1"><path d=""/></svg><svg class="icon"><use href="#i-warning"/></svg></span>
+    <h1 class="empty-title">KernelSU API not found</h1>
+    <p class="lede">Open this page from the <b>WebUI</b> button on the module card in the KernelSU / SukiSU manager. In a normal browser, append <code>?demo</code> to the address to preview it with simulated data.</p>
   </div>
 
-  <!-- ============ CPU ============ -->
-  <div class="card"><details open>
-    <summary><span class="lead msr">memory</span><span><span>CPU</span><span class="desc">Governors, frequency bounds, schedutil rates</span></span><span class="caret msr">expand_more</span></summary>
-    <div class="body">
-      <div class="subhead">Cluster 0 · cores 0–3</div>
-      <div class="row"><div class="label"><b>Governor</b><span id="cur-gov0">–</span></div><select id="gov0"></select></div>
-      <div class="row"><div class="label"><b>Minimum frequency</b></div><select id="min0"></select></div>
-      <div class="row"><div class="label"><b>Maximum frequency</b></div><select id="max0"></select></div>
-      <div class="row"><div class="label"><b>schedutil up rate limit</b><span>µs · lower = faster ramp</span></div><input type="number" id="sup0" min="0" step="100"></div>
-      <div class="row"><div class="label"><b>schedutil down rate limit</b><span>µs · lower = cools sooner</span></div><input type="number" id="sdn0" min="0" step="100"></div>
-      <div class="subhead">Cluster 1 · cores 4–7</div>
-      <div class="row"><div class="label"><b>Governor</b><span id="cur-gov4">–</span></div><select id="gov4"></select></div>
-      <div class="row"><div class="label"><b>Minimum frequency</b></div><select id="min4"></select></div>
-      <div class="row"><div class="label"><b>Maximum frequency</b></div><select id="max4"></select></div>
-      <div class="row"><div class="label"><b>schedutil up rate limit</b><span>µs</span></div><input type="number" id="sup4" min="0" step="100"></div>
-      <div class="row"><div class="label"><b>schedutil down rate limit</b><span>µs</span></div><input type="number" id="sdn4" min="0" step="100"></div>
-    </div>
-  </details></div>
-
-  <!-- ============ GPU ============ -->
-  <div class="card"><details>
-    <summary><span class="lead msr">animation</span><span><span>GPU · Mali‑G52</span><span class="desc">Governor, boost clock/load, polling, power tail</span></span><span class="caret msr">expand_more</span></summary>
-    <div class="body">
-      <div class="row"><div class="label"><b>Governor</b><span id="cur-ggov">–</span></div><select id="ggov"></select></div>
-      <div class="row"><div class="label"><b>High‑speed clock</b><span>jump target under load</span></div><select id="ghs"></select></div>
-      <div class="row"><div class="label"><b>High‑speed load</b><span id="ghsl-v">–</span>%</div></div>
-      <input type="range" id="ghsl" min="0" max="100" step="1">
-      <div class="row"><div class="label"><b>High‑speed delay</b><span>samples before the jump</span></div><input type="number" id="ghsd" min="0"></div>
-      <div class="row"><div class="label"><b>DVFS polling</b><span>ms</span></div><input type="number" id="gpoll" min="4" max="1000"></div>
-      <div class="row"><div class="label"><b>Power‑off delay</b><span>ms · keep core warm across frames</span></div><input type="number" id="gpoff" min="0"></div>
-      <div class="row"><div class="label"><b>Minimum clock (lock)</b></div><select id="gmin"></select></div>
-      <div class="row"><div class="label"><b>Maximum clock (lock)</b></div><select id="gmax"></select></div>
-    </div>
-  </details></div>
-
-  <!-- ============ Bus ============ -->
-  <div class="card"><details>
-    <summary><span class="lead msr">deployed_code</span><span><span>Memory bus</span><span class="desc">MIF / INT frequency bounds</span></span><span class="caret msr">expand_more</span></summary>
-    <div class="body">
-      <div class="subhead">MIF · memory interface</div>
-      <div class="row"><div class="label"><b>Minimum</b></div><select id="mifmin"></select></div>
-      <div class="row"><div class="label"><b>Maximum</b></div><select id="mifmax"></select></div>
-      <div class="subhead">INT · internal bus</div>
-      <div class="row"><div class="label"><b>Minimum</b></div><select id="intmin"></select></div>
-      <div class="row"><div class="label"><b>Maximum</b></div><select id="intmax"></select></div>
-    </div>
-  </details></div>
-
-  <!-- ============ Thermal ============ -->
-  <div class="card"><details>
-    <summary><span class="lead msr">warning</span><span><span>Thermal</span><span class="desc">Live zones and cooling state</span></span><span class="caret msr">expand_more</span></summary>
-    <div class="body"><div id="thermal-list" class="grid2"></div></div>
-  </details></div>
-
-  <!-- ============ IO & VM ============ -->
-  <div class="card"><details>
-    <summary><span class="lead msr">folder</span><span><span>I/O &amp; memory</span><span class="desc">eMMC queue and VM swappiness</span></span><span class="caret msr">expand_more</span></summary>
-    <div class="body">
-      <div class="row"><div class="label"><b>I/O scheduler</b></div><select id="iosched"></select></div>
-      <div class="row"><div class="label"><b>Read‑ahead</b><span>KB</span></div><input type="number" id="ra" min="0" step="32"></div>
-      <div class="row"><div class="label"><b>Queue depth (nr_requests)</b></div><input type="number" id="nrq" min="1" step="16"></div>
-      <div class="row"><div class="label"><b>vm.swappiness</b></div><input type="number" id="swappiness" min="0" max="200"></div>
-    </div>
-  </details></div>
-
-  <!-- ============ Input booster ============ -->
-  <div class="card"><details>
-    <summary><span class="lead msr">animation</span><span><span>Input booster</span><span class="desc">Touch CPU boost head / tail</span></span><span class="caret msr">expand_more</span></summary>
-    <div class="body">
-      <div class="row"><div class="label"><b>Enabled</b><span>boost on every touch</span></div><label class="switch"><input type="checkbox" id="ib-en"><span class="track"></span></label></div>
-      <div class="row"><div class="label"><b>Head</b><span>release delay · freqs</span></div><input type="text" id="ib-head"></div>
-      <div class="row"><div class="label"><b>Tail</b><span>release delay · freqs</span></div><input type="text" id="ib-tail"></div>
-    </div>
-  </details></div>
-
-  <!-- ============ Advanced ============ -->
-  <div class="card"><details>
-    <summary><span class="lead msr">terminal</span><span><span>Advanced</span><span class="desc">Raw sysfs access and log</span></span><span class="caret msr">expand_more</span></summary>
-    <div class="body">
-      <div class="row"><input type="text" id="raw-path" placeholder="/sys/... path" style="flex:1;max-width:none"></div>
-      <div class="row"><input type="text" id="raw-val" placeholder="value" style="flex:1;max-width:none"><button class="btn tonal" id="raw-read"><span class="msr">search</span></button><button class="btn filled" id="raw-write"><span class="msr">check</span></button></div>
-      <pre id="console" class="console"></pre>
-    </div>
-  </details></div>
+  <div id="panels" hidden></div>
 </main>
 
-<div class="stickybar hidden" id="bar">
-  <button class="btn tonal" id="btn-reload"><span class="msr">update</span>Reload</button>
-  <button class="btn outlined" id="btn-reset"><span class="msr">history</span>Reset</button>
-  <button class="btn filled" id="btn-apply"><span class="msr">check</span>Apply</button>
+<div class="dock" id="dock" hidden role="region" aria-label="Unsaved changes">
+  <div class="dock-info">
+    <span class="dock-dot" aria-hidden="true"></span>
+    <span class="dock-text"><b id="dock-count">0 changes</b><span id="dock-sub">Not applied yet</span></span>
+  </div>
+  <div class="dock-actions">
+    <button class="btn btn-xs btn-text" type="button" id="btn-discard">Discard</button>
+    <button class="btn btn-xs btn-tonal" type="button" id="btn-apply"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Apply</button>
+    <button class="btn btn-xs btn-filled" type="button" id="btn-save"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>Save</button>
+  </div>
 </div>
-<div class="toast" id="toast"></div>
 
-<script src="app.js"></script>
+<nav class="floating-toolbar" id="toolbar" aria-label="Sections" hidden>
+  <ul id="toolbar-list"></ul>
+</nav>
+
+<div class="snackbar" id="toast" role="status" aria-live="polite"><span id="toast-text"></span></div>
+
+<dialog class="xcard-dialog" id="dlg-info" aria-labelledby="dlg-info-title">
+  <div class="xdialog-head">
+    <svg class="xdialog-decor-a decor" viewBox="0 0 1 1" aria-hidden="true"><path id="decor-a" d=""/></svg>
+    <svg class="xdialog-decor-b decor" viewBox="0 0 1 1" aria-hidden="true" style="--spin:42s"><path id="decor-b" d=""/></svg>
+    <div class="xdialog-head-top">
+      <span class="shape-icon" data-morph="Clover4Leaf>Sunny" data-alive aria-hidden="true"><svg class="shape-bg" viewBox="0 0 1 1"><path d=""/></svg><svg class="icon"><use href="#i-bolt"/></svg></span>
+      <button class="btn btn-icon btn-m xdialog-close" type="button" data-close aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="xdialog-titles">
+      <span class="xdialog-kicker">Module</span>
+      <h2 class="xdialog-title" id="dlg-info-title">Vmuru Tuner</h2>
+      <p class="xdialog-summary" id="dlg-info-sum">Kernel tuning for the Galaxy A12s</p>
+    </div>
+  </div>
+  <div class="xdialog-body" id="dlg-info-body"></div>
+</dialog>
+
+<dialog class="xcard-dialog role-secondary" id="dlg-confirm" aria-labelledby="dlg-confirm-title">
+  <div class="xdialog-head">
+    <svg class="xdialog-decor-a decor" viewBox="0 0 1 1" aria-hidden="true"><path id="decor-c" d=""/></svg>
+    <div class="xdialog-head-top">
+      <span class="shape-icon" data-morph="Gem>Pentagon" data-alive aria-hidden="true"><svg class="shape-bg" viewBox="0 0 1 1"><path d=""/></svg><svg class="icon"><use href="#i-trash"/></svg></span>
+      <button class="btn btn-icon btn-m xdialog-close" type="button" data-close aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="xdialog-titles">
+      <h2 class="xdialog-title" id="dlg-confirm-title">Delete saved profile?</h2>
+      <p class="xdialog-summary" id="dlg-confirm-sum"></p>
+    </div>
+  </div>
+  <div class="xdialog-body">
+    <div class="button-group">
+      <button class="btn btn-m btn-standard" type="button" data-close>Cancel</button>
+      <button class="btn btn-m btn-filled" type="button" id="dlg-confirm-ok">Delete</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="js/shapes.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/bridge.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

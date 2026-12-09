@@ -1,52 +1,47 @@
 # Vmuru Tuner (KernelSU module)
 
-A **Material 3 Expressive WebUI** to tune the Vmuru kernel on the Galaxy A12s
-(`a12s` / Exynos 850 / SM-A127F). Design language mirrors
-[varifocal.github.io](https://varifocal.github.io) (dark‑red M3, Google Sans
-Flex, Material Symbols).
+Material 3 Expressive WebUI for tuning the Vmuru kernel on the Galaxy A12s
+(`a12s` / Exynos 850 / SM-A127F). Design system, springs, shapes, ripples, wavy
+progress and loading indicator are taken from [varifocal.github.io](https://varifocal.github.io).
 
-## Features
-- **Live status** — LITTLE0 / LITTLE1 / G3D / battery temps with colour meters,
-  plus CPU0‑3, CPU4‑7, GPU and MIF clocks, refreshing every 2 s.
-- **Profiles** — Eco / Balanced / Performance / Gaming one‑tap presets.
-- **CPU** — per‑cluster governor, min/max frequency, schedutil up/down rate limits.
-- **GPU** — governor, high‑speed clock/load, high‑speed delay, DVFS polling,
-  power‑off delay, min/max clock locks.
-- **Memory bus** — MIF and INT frequency bounds.
-- **Thermal** — live zone list.
-- **I/O & memory** — scheduler, read‑ahead, queue depth, `vm.swappiness`.
-- **Input booster** — enable + touch head/tail tuning.
-- **Advanced** — raw sysfs read/write console.
-- **Save** — writes `/data/adb/modules/vmuru-ui/config.sh`, re‑applied on boot by
-  `service.sh`; double‑tap the header to save, or use the buttons.
+## What's in 2.1
+- Six tabs behind a floating toolbar: **Live, CPU, GPU, Memory, System, Console**. Built for phones first.
+- Live status: thermal hero, 4 temperature tiles with wavy meters, 4 clock tiles with sparklines, RAM and swap.
+- Profiles (Eco / Balanced / Perf / Gaming) that apply instantly and highlight themselves; "Custom" when values deviate.
+- Dual-handle range sliders for CPU, GPU, MIF and INT bounds, expressive sliders, switch, chip groups.
+- Unsaved-change dock: **Discard / Apply / Save**. Every write is verified by reading the value back.
+- Boot profile card (save, view, delete). Double-tap the header to save.
+- Device info dialog (tap the logo). Motion scheme toggle: Expressive / Standard / Lite / Auto.
+- Inline SVG icons and Material shapes. No icon font, no `clip-path: shape()`, runs on older WebViews.
+
+## Fixed from 2.0
+- `$$` was never defined, so profiles, the raw console and double-tap save never worked.
+- No Save button existed. Added, with a persisted boot profile.
+- Min/max frequency writes failed when the new min was above the old max (and vice versa). Now written max, min, max.
+- GPU clocks listed in MHz were written into a kHz node. Units are detected and scaled.
+- ~60 separate root spawns on load and 8 every 2 s. Now one batched read, one batched write, one stats script.
+- Missing sysfs nodes (for example schedutil limits under another governor) are shown as unavailable instead of silently empty.
+- Controls no longer sit under the sticky bar; safe-area and KernelSU window insets are respected.
 
 ## Install
-Build `vmuru-ui-v2.0.zip` (contents at the zip root) and install it from the
-KernelSU / SukiSU manager (**Modules → Install from storage**). Or:
+Zip with contents at the root, then **Modules → Install from storage** in KernelSU / SukiSU, reboot.
+The **WebUI** button appears on the module card.
 
-```sh
-su -c '/data/adb/ksu/bin/ksud module install /data/local/tmp/vmuru-ui-v2.0.zip'
-# reboot
-```
-
-The WebUI appears as a **WebUI** button on the module card in the manager.
+## Preview in a browser
+Serve `webroot/` and open `index.html?demo` for simulated data.
 
 ## Layout
 ```
-vmuru-ui/
-  module.prop
-  service.sh            # applies the saved profile at boot
-  webroot/
-    index.html          # WebUI entry
-    app.js              # KernelSU `ksu.exec` bridge + controls
-    style.css           # Material 3 tokens (from varifocal.github.io)
-    fonts/              # Google Sans Flex + Material Symbols Rounded (subset)
-  README.md
+module.prop   service.sh   README.md
+webroot/
+  index.html            shell + SVG icon sprite
+  css/system.css        tokens, base, components (from varifocal.github.io)
+  css/app.css           tuner layout and controls
+  js/ui.js              springs, shape morphs, ripple, wavy, loading indicator
+  js/bridge.js          ksu.exec bridge (batched) + demo device
+  js/app.js             knob schema, panels, apply/save logic
+  js/shapes.js          Material shape data (Apache-2.0, material-shapes-ts)
+  fonts/                Google Sans Flex (OFL)
 ```
 
-## Notes
-- Tuning is runtime; some values are also written by the ROM power HAL at boot,
-  so the module's `service.sh` re‑asserts the saved profile ~20 s after boot.
-- Root is provided by the KernelSU WebUI API (`ksu.exec`) — no `su` binary needed.
-- Font licences: see `webroot/fonts/` (OFL for Google Sans Flex, Apache‑2.0 for
-  Material Symbols). Module code © 2026 Varifocal, AGPL‑3.0‑or‑later.
+Module code © 2026 Varifocal, AGPL-3.0-or-later.
