@@ -38,30 +38,30 @@
 
   /* ---------------------------------------------------------- motion scheme */
   const motion = {
-    order: ['expressive', 'standard', 'lite', 'auto'],
-    labels: { expressive: 'Expressive', standard: 'Standard', lite: 'Lite', auto: 'Auto' },
-    icons: { expressive: 'sparkle', standard: 'bolt', lite: 'motion-off', auto: 'auto' },
+    order: ['lite', 'expressive', 'standard'],
+    labels: { lite: 'Off', expressive: 'On', standard: 'Smooth' },
+    icons: { lite: 'motion-off', expressive: 'sparkle', standard: 'bolt' },
     pref() {
       const raw = root.dataset.motionPref;
       const p = raw === 'full' ? 'expressive' : raw;
-      return motion.order.includes(p) ? p : 'expressive';
+      return motion.order.includes(p) ? p : 'lite';
     },
     apply(pref) {
       root.dataset.motionPref = pref;
-      root.dataset.motion = pref === 'auto' ? root.dataset.motionAuto || 'expressive' : pref;
+      root.dataset.motion = pref;
       try {
-        if (pref === 'expressive') localStorage.removeItem('motion');
+        if (pref === 'lite') localStorage.removeItem('motion');
         else localStorage.setItem('motion', pref);
       } catch (e) {}
       document.querySelectorAll('[data-motion-toggle]').forEach((b) => {
-        const mode = root.dataset.motion || 'expressive';
         b.dataset.scheme = pref;
-        b.classList.toggle('square', pref !== 'auto');
+        b.classList.toggle('square', pref === 'lite');
+        b.setAttribute('aria-pressed', pref !== 'lite' ? 'true' : 'false');
         const l = b.querySelector('[data-motion-label]');
         if (l) l.textContent = motion.labels[pref];
         const i = b.querySelector('[data-motion-icon]');
         if (i) i.innerHTML = '<use href="#i-' + motion.icons[pref] + '"/>';
-        b.title = pref === 'auto' ? 'Picked for this device: ' + mode + ' motion' : 'M3 ' + motion.labels[pref] + ' motion scheme';
+        b.title = pref === 'lite' ? 'Animations disabled (click to enable)' : 'Animations enabled (' + motion.labels[pref] + ')';
       });
       document.dispatchEvent(new CustomEvent('vm:motion', { detail: root.dataset.motion }));
     },

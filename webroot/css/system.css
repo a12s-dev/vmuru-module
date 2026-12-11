@@ -1789,3 +1789,29 @@ dialog:not([open]) .decor {
     --shape-icon-size: 40px;
   }
 }
+
+/* Hard animation kill-switch when animations are Off (default 'lite' mode) */
+:root[data-motion='lite'] *,
+:root[data-motion='lite'] *::before,
+:root[data-motion='lite'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+.brand-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  object-fit: cover;
+  display: block;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .45);
+}
+.dialog-logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  object-fit: cover;
+  display: block;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .5);
+}

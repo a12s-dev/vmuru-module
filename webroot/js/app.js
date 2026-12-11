@@ -13,7 +13,7 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const root = document.documentElement;
   const icon = UI.icon;
-  const VERSION = '2.1';
+  const VERSION = '2.2';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (v) => { const n = parseFloat(v); return isNaN(n) ? NaN : n; };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -55,6 +55,11 @@
   knob('ra', BLK + '/read_ahead_kb');
   knob('nrq', BLK + '/nr_requests');
   knob('swappiness', '/proc/sys/vm/swappiness');
+  knob('vfscache', '/proc/sys/vm/vfs_cache_pressure');
+  knob('dirty', '/proc/sys/vm/dirty_ratio');
+  knob('tcpcc', '/proc/sys/net/ipv4/tcp_congestion_control', { kind: 'enum', optsPath: '/proc/sys/net/ipv4/tcp_available_congestion_control', group: 0 });
+  knob('micgain', '/sys/module/aud3004x/parameters/mic_gain_boost_db');
+  knob('spkgain', '/sys/module/sma1303/parameters/spk_gain_boost_db');
   knob('ibEn', BOOST + '/enable_event', { kind: 'bool' });
   knob('ibHead', BOOST + '/touch/head', { kind: 'text' });
   knob('ibTail', BOOST + '/touch/tail', { kind: 'text' });
@@ -475,7 +480,11 @@
         body: fEnum('iosched', { label: 'I/O scheduler', hint: 'Request ordering for the eMMC' }) +
           fNum('ra', { label: 'Read-ahead', hint: 'Prefetch size', min: 0, max: 2048, step: 32, unit: 'KB' }) +
           fNum('nrq', { label: 'Queue depth', hint: 'nr_requests', min: 4, max: 512, step: 4, unit: '' }) +
-          fNum('swappiness', { label: 'vm.swappiness', hint: 'Higher swaps out earlier', min: 0, max: 200, step: 1, unit: '' }) }) + '</div>';
+          fNum('swappiness', { label: 'vm.swappiness', hint: 'Higher swaps out earlier (100 recommended for LZ4 zRAM)', min: 0, max: 200, step: 1, unit: '' }) +
+          fNum('vfscache', { label: 'VFS cache pressure', hint: 'Lower keeps directory/inode cache longer', min: 10, max: 200, step: 5, unit: '' }) +
+          fNum('dirty', { label: 'Dirty ratio', hint: 'Max dirty page % before sync writeback', min: 5, max: 60, step: 1, unit: '%' }) }) +
+      card({ glyph: 'net', pair: 'Gem>Pentagon', i: 3, title: 'Network', sub: 'TCP congestion control',
+        body: fEnum('tcpcc', { label: 'Congestion control', hint: 'BBR improves throughput & stability on weak Wi-Fi/LTE' }) }) + '</div>';
   }
 
   function buildSystem() {
@@ -483,6 +492,14 @@
       card({ glyph: 'touch', pair: 'Clover4Leaf>SoftBurst', i: 0, title: 'Input booster', sub: 'Touch CPU boost head and tail',
         body: fBool('ibEn', { label: 'Enabled', hint: 'Boost on every touch' }) +
           fText('ibHead', { label: 'Head', hint: 'release delay · frequencies' }) + fText('ibTail', { label: 'Tail', hint: 'release delay · frequencies' }) }) +
+      card({ role: 'tertiary', glyph: 'volume', pair: 'Sunny>Cookie12Sided', i: 1, title: 'Audio boost', sub: 'Vmuru hardware digital gain',
+        body: fNum('spkgain', { label: 'Speaker loudness', hint: 'SMA1303 digital boost (0–8 dB)', min: 0, max: 8, step: 1, unit: 'dB' }) +
+          fNum('micgain', { label: 'Mic ADC gain', hint: 'AUD3004X recording boost (0–12 dB)', min: 0, max: 12, step: 1, unit: 'dB' }) }) +
+      card({ glyph: 'camera', pair: 'Gem>Pentagon', i: 2, title: 'Quick utilities', sub: 'Instant maintenance & camera tweaks',
+        body: '<div class="button-group">' +
+          '<button class="btn btn-tonal" type="button" data-act="dropcache">' + icon('database') + 'Drop cache</button>' +
+          '<button class="btn btn-outlined" type="button" data-act="tdnr-toggle">' + icon('camera') + 'Toggle TDNR</button>' +
+          '</div><div class="note" style="margin-top:8px">' + icon('info') + '<span>Drop cache frees RAM immediately. Camera TDNR defaults to Off for sharp, ghost-free photos.</span></div>' }) +
       '<div id="boot-card"></div></div>' +
       '<div style="display:grid;gap:12px"><div class="sec-head"><span class="eyebrow">' + icon('thermo', '', 18) + 'Thermal zones</span><span class="chip-btn" style="pointer-events:none" id="zone-count">–</span></div><div class="list-group" id="thermal-list"></div></div>';
   }
@@ -598,6 +615,8 @@
     if (a) {
       const act = a.dataset.act;
       if (act === 'reload') { reload(a); }
+      else if (act === 'dropcache') { dropCache(); }
+      else if (act === 'tdnr-toggle') { toggleTdnr(); }
       else if (act === 'save') save();
       else if (act === 'viewcfg') { go('console'); $('#raw-path').value = CONFIG; rawRead(); }
       else if (act === 'delcfg') confirmDelete();
@@ -605,6 +624,25 @@
     }
     const p = e.target.closest('[data-path]');
     if (p) { $('#raw-path').value = p.dataset.path; $('#raw-path').focus({ preventScroll: true }); rawRead(); }
+  }
+
+  async function dropCache() {
+    busy(true);
+    await B.run('sync && echo 3 > /proc/sys/vm/drop_caches');
+    busy(false);
+    log('dropped page/dentry/inode caches', 'ok');
+    toast('Memory caches cleared');
+    poll();
+  }
+
+  async function toggleTdnr() {
+    busy(true);
+    const cur = (await B.run('getprop persist.vmuru.tdnr')).trim();
+    const next = cur === '1' ? '0' : '1';
+    await B.run('setprop persist.vmuru.tdnr ' + next);
+    busy(false);
+    log('persist.vmuru.tdnr -> ' + next, 'ok');
+    toast('Camera TDNR ' + (next === '1' ? 'Enabled (restart camera)' : 'Disabled (sharp mode)'));
   }
 
   async function reload(btn) {

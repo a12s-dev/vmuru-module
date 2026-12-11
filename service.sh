@@ -24,5 +24,9 @@ setv /sys/devices/system/cpu/cpufreq/policy0/schedutil/down_rate_limit_us 6000
 setv /sys/devices/system/cpu/cpufreq/policy4/schedutil/up_rate_limit_us 500
 setv /sys/devices/system/cpu/cpufreq/policy4/schedutil/down_rate_limit_us 6000
 
+setv /sys/block/mmcblk0/queue/read_ahead_kb 512
+setv /proc/sys/vm/swappiness 100
+setv /proc/sys/net/ipv4/tcp_congestion_control bbr
+
 # ---- Saved profile (WebUI) ----
 [ -f "$MODDIR/config.sh" ] && . "$MODDIR/config.sh"
