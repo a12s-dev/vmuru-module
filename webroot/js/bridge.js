@@ -96,7 +96,13 @@
     set(INT + '/available_frequencies', KHZ(intF)); set(INT + '/min_freq', intF[0]); set(INT + '/max_freq', intF[intF.length - 1]);
     set('/sys/block/mmcblk0/queue/scheduler', 'mq-deadline kyber [bfq] none');
     set('/sys/block/mmcblk0/queue/read_ahead_kb', 128); set('/sys/block/mmcblk0/queue/nr_requests', 64);
-    set('/proc/sys/vm/swappiness', 60);
+    set('/proc/sys/vm/swappiness', 100);
+    set('/proc/sys/vm/vfs_cache_pressure', 100);
+    set('/proc/sys/vm/dirty_ratio', 20);
+    set('/proc/sys/net/ipv4/tcp_available_congestion_control', 'bbr cubic reno');
+    set('/proc/sys/net/ipv4/tcp_congestion_control', 'bbr');
+    set('/sys/module/aud3004x/parameters/mic_gain_boost_db', 4);
+    set('/sys/module/sma1303/parameters/spk_gain_boost_db', 3);
     set('/sys/class/input_booster/enable_event', 1); set('/sys/class/input_booster/touch/head', '500 1066000 1274000 0');
     set('/sys/class/input_booster/touch/tail', '300 754000 858000 0');
     set('/proc/sys/kernel/osrelease', '4.19.191-Vmuru-v2.0');
