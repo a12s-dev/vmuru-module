@@ -637,11 +637,11 @@
 
   async function toggleTdnr() {
     busy(true);
-    const cur = (await B.run('getprop persist.vmuru.tdnr')).trim();
+    const cur = (await B.run('getprop persist.vendor.vmuru.tdnr')).trim();
     const next = cur === '1' ? '0' : '1';
-    await B.run('setprop persist.vmuru.tdnr ' + next);
+    await B.run('setprop persist.vendor.vmuru.tdnr ' + next);
     busy(false);
-    log('persist.vmuru.tdnr -> ' + next, 'ok');
+    log('persist.vendor.vmuru.tdnr -> ' + next, 'ok');
     toast('Camera TDNR ' + (next === '1' ? 'Enabled (restart camera)' : 'Disabled (sharp mode)'));
   }
 
