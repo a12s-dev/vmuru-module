@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://varifocal.github.io/projects/android/a12s/kernels/">
-    <img src="./.github/readme-card.svg" width="100%" alt="Vmuru Tuner Module" />
+    <img src="./.github/readme-card.svg" width="100%" alt="vmuru-module" />
   </a>
 </p>
 
