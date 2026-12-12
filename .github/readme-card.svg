@@ -1,43 +1,73 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 200" width="100%" role="img" aria-label="Vmuru Tuner Module">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 220" width="100%" role="img" aria-label="a12s-dev/vmuru-module">
   <defs>
-    <clipPath id="c"><rect width="1000" height="200" rx="34"/></clipPath>
+    <clipPath id="cardClip"><rect width="1000" height="220" rx="34"/></clipPath>
   </defs>
   <style>
     .f { font-family: "Google Sans Flex", "Google Sans", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    .kicker { font-size: 15px; font-weight: 600; fill: #ffdad9; opacity: 0.86; }
-    .title { font-size: 40px; font-weight: 700; letter-spacing: -0.025em; fill: #ffdad9; }
-    .desc { font-size: 17px; font-weight: 400; fill: #ffdad9; opacity: 0.90; }
-    .spin-decor { animation: spin 42s linear infinite; transform-box: fill-box; transform-origin: center; }
-    .rock-icon { animation: iconRock 7.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-    @keyframes iconRock { 0%, 100% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(12deg) scale(1.04); } }
+    .title { font-size: 38px; font-weight: 700; letter-spacing: -0.025em; fill: #ffdad9; }
+    .desc { font-size: 16.5px; font-weight: 400; fill: #ffdad9; opacity: 0.90; }
+    .pill-text { font-size: 12.5px; font-weight: 600; fill: #ffdad9; }
+    .spin-bg { animation: spinSlow 48s linear infinite; transform-box: fill-box; transform-origin: center; }
+    .spin-shape { animation: spinSlow 28s linear infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     @media (max-width: 600px) {
-      .title { font-size: 44px; }
-      .desc { font-size: 18.5px; }
+      .title { font-size: 42px; }
+      .desc { font-size: 17.5px; }
     }
     @media (prefers-reduced-motion: reduce) {
       * { animation: none !important; }
     }
   </style>
-  <g clip-path="url(#c)">
-    <rect width="1000" height="200" rx="34" fill="#6b2029"/>
-    <g transform="translate(885, 35)">
-      <g class="spin-decor">
-        <path d="M0,-50 L11,-38 L27,-43 L32,-27 L47,-24 L43,-8 L52,5 L41,17 L43,33 L27,36 L20,50 L4,45 L-10,52 L-21,40 L-37,40 L-39,24 L-52,15 L-45,0 L-50,-16 L-36,-25 L-33,-41 L-17,-39 Z" transform="scale(3.7)" fill="#f28b8e" opacity="0.17"/>
+  <g clip-path="url(#cardClip)">
+    <rect width="1000" height="220" rx="34" fill="#6b2029"/>
+
+    <!-- Slow-spinning background M3E shape -->
+    <g transform="translate(892, 42)">
+      <g class="spin-bg">
+        <path d="M0,-52 L14,-30 L40,-38 L30,-14 L52,0 L30,14 L40,38 L14,30 L0,52 L-14,30 L-40,38 L-30,14 L-52,0 L-30,-14 L-40,-38 L-14,-30 Z" transform="scale(3.9)" fill="#f28b8e" opacity="0.16"/>
       </g>
     </g>
-    <g transform="translate(80, 100)">
-      <g class="rock-icon">
-        <path d="M0,-48 C22,-48 36,-34 36,-14 C36,-6 32,-2 32,0 C32,2 36,6 36,14 C36,34 22,48 0,48 C-22,48 -36,34 -36,14 C-36,6 -32,2 -32,0 C-32,-2 -36,-6 -36,-14 C-36,-34 -22,-48 0,-48 Z M-48,0 C-48,-22 -34,-36 -14,-36 C-6,-36 -2,-32 0,-32 C2,-32 6,-36 14,-36 C34,-36 48,-22 48,0 C48,22 34,36 14,36 C6,36 2,32 0,32 C-2,32 -6,36 -14,36 C-34,36 -48,22 -48,0 Z" transform="scale(0.84)" fill="#f28b8e"/>
+
+    <!-- Left column: slowly spinning M3E shape with upright logo -->
+    <g transform="translate(106, 88)">
+      <g class="spin-shape">
+        <path d="M0,-50 C7,-50 11,-43 18,-41 C25,-39 33,-43 38,-37 C43,-31 39,-23 42,-16 C45,-9 52,-6 52,1 C52,8 45,12 43,19 C41,26 44,34 38,39 C32,44 24,40 17,43 C10,46 7,52 0,52 C-7,52 -10,46 -17,43 C-24,40 -32,44 -38,39 C-44,34 -41,26 -43,19 C-45,12 -52,8 -52,1 C-52,-6 -45,-9 -42,-16 C-39,-23 -43,-31 -38,-37 C-33,-43 -25,-39 -18,-41 C-11,-43 -7,-50 0,-50 Z" transform="scale(0.92)" fill="#f28b8e"/>
       </g>
-      <g transform="translate(-18, -18) scale(1.5)" fill="#470712"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></g>
+      <g transform="translate(-20, -20) scale(1.66)" fill="#470712"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></g>
     </g>
+
+    <!-- Branch pill with Git branch SVG symbol directly below shape -->
+    <g class="f" transform="translate(65, 156)">
+      <rect width="82" height="28" rx="14" fill="rgba(255, 218, 217, 0.14)"/>
+      <g transform="translate(11, 7) scale(0.58)" fill="#f28b8e"><path d="M7 3a3 3 0 0 0-1 5.83v6.34a3 3 0 1 0 2 0V13a3 3 0 0 1 3-3h3a5 5 0 0 0 5-5V4.83a3 3 0 1 0-2 0V5a3 3 0 0 1-3 3h-3a5 5 0 0 0-3 1V8.83A3 3 0 0 0 7 3zm0 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm10-2a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM7 17a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/></g>
+      <text x="28" y="18.5" class="pill-text">main</text>
+    </g>
+
+    <!-- Main column: Repo name, live description, hashtag-symbol tags -->
     <g class="f">
-      <text x="148" y="64" class="kicker">a12s-dev · Root module</text>
-      <text x="148" y="112" class="title">Vmuru Tuner Module</text>
-      <text x="148" y="146" class="desc">VTS-compliant KernelSU &amp; Magisk runtime tuning module</text>
+      <text x="212" y="72" class="title">vmuru-module</text>
+      <text x="212" y="106" class="desc">Vmuru Tuner KernelSU module for Vmuru kernel (Galaxy A12s / Exynos 850).</text>
+      <text x="212" y="130" class="desc">Prototype.</text>
+      
+      <g transform="translate(212, 156)">
+        <rect width="95" height="28" rx="14" fill="rgba(255, 218, 217, 0.14)"/>
+        <g transform="translate(10, 7) scale(0.58)" fill="#f28b8e"><path d="M9.8 3L8.9 8H4v2h4.5l-.9 4H3v2h4.2l-.9 5h2l.9-5h4.6l-.9 5h2l.9-5H20v-2h-3.8l.9-4H21V8h-3.5l.9-5h-2l-.9 5h-4.6l.9-5h-2zm.7 7h4.6l-.9 4H9.6l.9-4z"/></g>
+        <text x="26" y="18.5" class="pill-text">exynos850</text>
+      </g>
+      <g transform="translate(317, 156)">
+        <rect width="102" height="28" rx="14" fill="rgba(255, 218, 217, 0.14)"/>
+        <g transform="translate(10, 7) scale(0.58)" fill="#f28b8e"><path d="M9.8 3L8.9 8H4v2h4.5l-.9 4H3v2h4.2l-.9 5h2l.9-5h4.6l-.9 5h2l.9-5H20v-2h-3.8l.9-4H21V8h-3.5l.9-5h-2l-.9 5h-4.6l.9-5h-2zm.7 7h4.6l-.9 4H9.6l.9-4z"/></g>
+        <text x="26" y="18.5" class="pill-text">javascript</text>
+      </g>
+      <g transform="translate(429, 156)">
+        <rect width="88" height="28" rx="14" fill="rgba(255, 218, 217, 0.14)"/>
+        <g transform="translate(10, 7) scale(0.58)" fill="#f28b8e"><path d="M9.8 3L8.9 8H4v2h4.5l-.9 4H3v2h4.2l-.9 5h2l.9-5h4.6l-.9 5h2l.9-5H20v-2h-3.8l.9-4H21V8h-3.5l.9-5h-2l-.9 5h-4.6l.9-5h-2zm.7 7h4.6l-.9 4H9.6l.9-4z"/></g>
+        <text x="26" y="18.5" class="pill-text">a12s-dev</text>
+      </g>
     </g>
-    <g transform="translate(932, 22)">
+
+    <!-- Top-right circular tonal link indicator -->
+    <g transform="translate(932, 24)">
       <circle cx="22" cy="22" r="22" fill="rgba(255, 218, 217, 0.14)"/>
       <g transform="translate(10, 10)" fill="#ffdad9"><path d="M6 17.6L14.6 9H7V7h11v11h-2v-7.6L7.4 19 6 17.6z"/></g>
     </g>
