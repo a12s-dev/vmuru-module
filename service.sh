@@ -4,6 +4,7 @@
 # built-in defaults below are used.
 MODDIR=${0%/*}
 
+# Wait past boot_completed so vendor init and PowerHAL finish late writes first.
 until [ "$(getprop sys.boot_completed)" = "1" ]; do sleep 1; done
 sleep 20
 
@@ -28,5 +29,5 @@ setv /sys/block/mmcblk0/queue/read_ahead_kb 512
 setv /proc/sys/vm/swappiness 100
 setv /proc/sys/net/ipv4/tcp_congestion_control bbr
 
-# Saved profile (WebUI)
+# Source WebUI overrides last so user settings win over the defaults above.
 [ -f "$MODDIR/config.sh" ] && . "$MODDIR/config.sh"
