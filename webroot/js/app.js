@@ -44,7 +44,7 @@
   knob('ghsl', MALI + '/highspeed_load');
   knob('ghsd', MALI + '/highspeed_delay');
   knob('gpoll', MALI + '/polling_speed');
-  knob('gpoff', GPU + '/gpu_poweroff_delay');
+  knob('gpoff', MALI + '/power/autosuspend_delay_ms');
   knob('gmin', GPU + '/gpu_min_clock', { kind: 'freq', optsPath: GPU + '/gpu_freq_table', group: 1 });
   knob('gmax', GPU + '/gpu_max_clock', { kind: 'freq', optsPath: GPU + '/gpu_freq_table', group: 1 });
   knob('mifmin', MIF + '/min_freq', { kind: 'freq', optsPath: MIF + '/available_frequencies', group: 1 });
@@ -75,14 +75,14 @@
   const rangeOf = {};
   Object.keys(RANGES).forEach((r) => { rangeOf[RANGES[r].min] = r; rangeOf[RANGES[r].max] = r; });
 
-  const S = { val: {}, base: {}, ok: {}, opts: {}, cpuCur: {}, kernel: '', cfg: { exists: false }, preset: null };
+  const S = { val: {}, base: {}, ok: {}, opts: {}, cpuCur: {}, kernel: '', amp: 'sma1303', cfg: { exists: false }, preset: null };
 
   /* profiles */
   const PRESETS = {
-    eco: { name: 'Eco', icon: 'leaf', sup: 1000, sdn: 4000, ghs: 598000, ghsl: 60, gpoll: 16, gpoff: 50, note: 'Slower CPU ramp, quicker cool-down and a lower GPU boost clock. Best for battery life.' },
-    balanced: { name: 'Balanced', icon: 'balance', sup: 500, sdn: 6000, ghs: 754000, ghsl: 68, gpoll: 16, gpoff: 100, note: 'Vmuru defaults. Fast CPU ramp-up with a moderate GPU boost.' },
-    performance: { name: 'Perf', icon: 'bolt', sup: 500, sdn: 8000, ghs: 1001000, ghsl: 55, gpoll: 16, gpoff: 200, note: 'GPU boosts higher and earlier, CPU holds its clocks longer.' },
-    gaming: { name: 'Gaming', icon: 'gamepad', sup: 300, sdn: 16000, ghs: 1001000, ghsl: 50, gpoll: 16, gpoff: 400, note: 'Aggressive ramp, GPU stays warm between frames. Expect more heat.' },
+    eco: { name: 'Eco', icon: 'leaf', sup: 2000, sdn: 6000, ghs: 598000, ghsl: 60, gpoll: 16, gpoff: 50, note: 'Slower CPU ramp, quicker cool-down and a lower GPU boost clock. Best for battery life.' },
+    balanced: { name: 'Balanced', icon: 'balance', sup: 1500, sdn: 20000, ghs: 754000, ghsl: 68, gpoll: 16, gpoff: 150, note: 'Vmuru defaults. Matched to ROM schedutil cadence with a moderate GPU boost.' },
+    performance: { name: 'Perf', icon: 'bolt', sup: 500, sdn: 25000, ghs: 1001000, ghsl: 55, gpoll: 16, gpoff: 250, note: 'GPU boosts higher and earlier, CPU ramps faster and holds its clocks longer.' },
+    gaming: { name: 'Gaming', icon: 'gamepad', sup: 300, sdn: 35000, ghs: 1001000, ghsl: 50, gpoll: 16, gpoff: 400, note: 'Aggressive ramp, GPU stays warm between frames. Expect more heat.' },
   };
   const presetValues = (p) => ({ sup0: p.sup, sup4: p.sup, sdn0: p.sdn, sdn4: p.sdn, ghs: p.ghs, ghsl: p.ghsl, gpoll: p.gpoll, gpoff: p.gpoff });
 
@@ -460,7 +460,7 @@
           fNum('ghsd', { label: 'High-speed delay', hint: 'Samples before the jump', min: 0, max: 50, step: 1, unit: '' }) }) +
       card({ role: 'secondary', glyph: 'clock', pair: 'Cookie9Sided>Sunny', i: 1, title: 'Timing and locks', sub: 'Polling, power tail and clock range',
         body: fNum('gpoll', { label: 'DVFS polling', hint: 'How often the GPU load is sampled', min: 4, max: 500, step: 1, unit: 'ms' }) +
-          fNum('gpoff', { label: 'Power-off delay', hint: 'Keeps the core warm across frames', min: 0, max: 1000, step: 10, unit: 'ms' }) +
+          fNum('gpoff', { label: 'Autosuspend delay', hint: 'Keeps the GPU awake between frames', min: 0, max: 1000, step: 10, unit: 'ms' }) +
           fRange('gpuR', { label: 'Clock lock', hint: 'Limit the lowest and highest GPU clock' }) }) + '</div>';
   }
 
@@ -480,7 +480,7 @@
         body: fEnum('iosched', { label: 'I/O scheduler', hint: 'Request ordering for the eMMC' }) +
           fNum('ra', { label: 'Read-ahead', hint: 'Prefetch size', min: 0, max: 2048, step: 32, unit: 'KB' }) +
           fNum('nrq', { label: 'Queue depth', hint: 'nr_requests', min: 4, max: 512, step: 4, unit: '' }) +
-          fNum('swappiness', { label: 'vm.swappiness', hint: 'Higher swaps out earlier (100 recommended for LZ4 zRAM)', min: 0, max: 200, step: 1, unit: '' }) +
+          fNum('swappiness', { label: 'vm.swappiness', hint: 'Higher swaps out earlier (90 default for LZ4 zRAM)', min: 0, max: 200, step: 1, unit: '' }) +
           fNum('vfscache', { label: 'VFS cache pressure', hint: 'Lower keeps directory/inode cache longer', min: 10, max: 200, step: 5, unit: '' }) +
           fNum('dirty', { label: 'Dirty ratio', hint: 'Max dirty page % before sync writeback', min: 5, max: 60, step: 1, unit: '%' }) }) +
       card({ glyph: 'net', pair: 'Gem>Pentagon', i: 3, title: 'Network', sub: 'TCP congestion control',
@@ -493,7 +493,9 @@
         body: fBool('ibEn', { label: 'Enabled', hint: 'Boost on every touch' }) +
           fText('ibHead', { label: 'Head', hint: 'release delay · frequencies' }) + fText('ibTail', { label: 'Tail', hint: 'release delay · frequencies' }) }) +
       card({ role: 'tertiary', glyph: 'volume', pair: 'Sunny>Cookie12Sided', i: 1, title: 'Audio boost', sub: 'Vmuru hardware digital gain',
-        body: fNum('spkgain', { label: 'Speaker loudness', hint: 'SMA1303 digital boost (0–8 dB)', min: 0, max: 8, step: 1, unit: 'dB' }) +
+        body: fNum('spkgain', S.amp === 'aw8896'
+          ? { label: 'Speaker loudness', hint: 'AW8896 digital boost (0–8 dB)', na: 'AW8896 SmartPA active — speaker boost is not exposed by this driver', min: 0, max: 8, step: 1, unit: 'dB' }
+          : { label: 'Speaker loudness', hint: 'SMA1303 digital boost (0–8 dB)', na: 'SMA1303 speaker boost not available on this kernel', min: 0, max: 8, step: 1, unit: 'dB' }) +
           fNum('micgain', { label: 'Mic ADC gain', hint: 'AUD3004X recording boost (0–12 dB)', min: 0, max: 12, step: 1, unit: 'dB' }) }) +
       card({ glyph: 'camera', pair: 'Gem>Pentagon', i: 2, title: 'Quick utilities', sub: 'Instant maintenance & camera tweaks',
         body: '<div class="button-group">' +
@@ -885,12 +887,29 @@
     $('#dock').hidden = false;
     if (!B.available) { $('#boot').hidden = true; $('#nosu').hidden = false; UI.hydrate($('#nosu')); return; }
     busy(true);
+    const probe = await B.run([
+      'echo "model|$(getprop ro.product.model)"',
+      'echo "sku|$(getprop ro.vendor.device.sku)"',
+      'echo "bl|$(getprop ro.boot.bootloader)"',
+      'if [ -e /sys/module/aw8896/parameters/spk_gain_boost_db ]; then echo "awparam|/sys/module/aw8896/parameters/spk_gain_boost_db"; elif [ -e /sys/module/aw8896_smartpa/parameters/spk_gain_boost_db ]; then echo "awparam|/sys/module/aw8896_smartpa/parameters/spk_gain_boost_db"; fi',
+      'for d in /sys/bus/i2c/drivers/aw8896*/[0-9]*; do [ -e "$d" ] && echo "amp|aw8896" && break; done',
+      'for d in /sys/bus/i2c/drivers/sma1303*/[0-9]*; do [ -e "$d" ] && echo "amp|sma1303" && break; done',
+    ].join('\n'));
+    const info = {};
+    probe.split('\n').forEach((l) => { const i = l.indexOf('|'); if (i > 0) info[l.slice(0, i)] = l.slice(i + 1).trim(); });
+    if (info.amp === 'aw8896' || info.awparam || (!info.amp && (info.sku === 'm12' || info.sku === 'f12' || /(M127|F127)/i.test((info.model || '') + ' ' + (info.bl || ''))))) {
+      S.amp = 'aw8896';
+      K.spkgain.path = info.awparam || '/sys/module/aw8896/parameters/spk_gain_boost_db';
+    } else {
+      S.amp = 'sma1303';
+      K.spkgain.path = '/sys/module/sma1303/parameters/spk_gain_boost_db';
+    }
     await readAll();
     S.cfg = await B.fileInfo(CONFIG);
     busy(false);
 
     $('#kernel-ver').textContent = S.kernel || 'vmuru';
-    const dev = await B.run('echo "model|$(getprop ro.product.model)"'); const dm = /model\|(.+)/.exec(dev); if (dm && dm[1].trim()) $('#dev-name').textContent = dm[1].trim();
+    if (info.model) $('#dev-name').textContent = info.model;
 
     const builders = { live: buildLive, cpu: buildCpu, gpu: buildGpu, memory: buildMemory, system: buildSystem, console: buildConsole };
     const host = $('#panels');
