@@ -889,7 +889,7 @@
     busy(true);
     const probe = await B.run([
       'echo "model|$(getprop ro.product.model)"',
-      'echo "sku|$(getprop ro.vendor.device.sku)"',
+      'echo "sku|$(getprop ro.boot.product.vendor.sku)"',
       'echo "bl|$(getprop ro.boot.bootloader)"',
       'if [ -e /sys/module/aw8896/parameters/spk_gain_boost_db ]; then echo "awparam|/sys/module/aw8896/parameters/spk_gain_boost_db"; elif [ -e /sys/module/aw8896_smartpa/parameters/spk_gain_boost_db ]; then echo "awparam|/sys/module/aw8896_smartpa/parameters/spk_gain_boost_db"; fi',
       'for d in /sys/bus/i2c/drivers/aw8896*/[0-9]*; do [ -e "$d" ] && echo "amp|aw8896" && break; done',
