@@ -86,17 +86,17 @@
       set(CL(n) + '/scaling_governor', 'schedutil');
       set(CL(n) + '/scaling_min_freq', tbl[0]); set(CL(n) + '/scaling_max_freq', tbl[tbl.length - 1]);
       set(CL(n) + '/scaling_cur_freq', tbl[2]);
-      set(CL(n) + '/schedutil/up_rate_limit_us', 500); set(CL(n) + '/schedutil/down_rate_limit_us', 6000);
+      set(CL(n) + '/schedutil/up_rate_limit_us', 1500); set(CL(n) + '/schedutil/down_rate_limit_us', 20000);
     }
     set(GPU + '/gpu_freq_table', KHZ(gpuT)); set(GPU + '/gpu_available_governor', 'Static Booster Interactive Dynamic');
     set(GPU + '/gpu_governor', 'Interactive'); set(GPU + '/gpu_clock', 400);
-    set(GPU + '/gpu_min_clock', 200); set(GPU + '/gpu_max_clock', 1001); set(GPU + '/gpu_poweroff_delay', 100);
-    set(MALI + '/highspeed_clock', 754000); set(MALI + '/highspeed_load', 68); set(MALI + '/highspeed_delay', 0); set(MALI + '/polling_speed', 16);
+    set(GPU + '/gpu_min_clock', 200); set(GPU + '/gpu_max_clock', 1001);
+    set(MALI + '/highspeed_clock', 754000); set(MALI + '/highspeed_load', 68); set(MALI + '/highspeed_delay', 0); set(MALI + '/polling_speed', 16); set(MALI + '/power/autosuspend_delay_ms', 150);
     set(MIF + '/available_frequencies', KHZ(memF)); set(MIF + '/min_freq', memF[0]); set(MIF + '/max_freq', memF[memF.length - 1]); set(MIF + '/cur_freq', memF[2]);
     set(INT + '/available_frequencies', KHZ(intF)); set(INT + '/min_freq', intF[0]); set(INT + '/max_freq', intF[intF.length - 1]);
     set('/sys/block/mmcblk0/queue/scheduler', 'mq-deadline kyber [bfq] none');
     set('/sys/block/mmcblk0/queue/read_ahead_kb', 128); set('/sys/block/mmcblk0/queue/nr_requests', 64);
-    set('/proc/sys/vm/swappiness', 100);
+    set('/proc/sys/vm/swappiness', 90);
     set('/proc/sys/vm/vfs_cache_pressure', 100);
     set('/proc/sys/vm/dirty_ratio', 20);
     set('/proc/sys/net/ipv4/tcp_available_congestion_control', 'bbr cubic reno');
@@ -124,7 +124,7 @@
     ];
     return lines.join('\n');
   }
-  const demoInfo = () => 'model|SM-A127F\nandroid|13\nkernel|4.19.191-Vmuru-v2.0\nselinux|Permissive\nup|' + (86400 + sim.t) + '\nsoc|exynos850\nprop|id=vmuru-ui\nname=Vmuru Tuner\nversion=2.1\nversionCode=3\nauthor=varifocal';
+  const demoInfo = () => 'model|SM-A127F\nsku|a12s\namp|sma1303\nandroid|13\nkernel|4.19.191-Vmuru-v2.0\nselinux|Permissive\nup|' + (86400 + sim.t) + '\nsoc|exynos850\nprop|id=vmuru-ui\nname=Vmuru Tuner\nversion=2.2\nversionCode=4\nauthor=varifocal';
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   /* public */
