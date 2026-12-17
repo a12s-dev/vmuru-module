@@ -68,9 +68,9 @@
 
   /* demo */
   const KHZ = (a) => a.join(' ');
-  const cpuL = [442000, 546000, 650000, 754000, 858000, 962000, 1066000, 1170000, 1274000, 1378000, 1482000, 1586000, 1690000, 1794000];
-  const cpuB = [546000, 754000, 962000, 1170000, 1378000, 1586000, 1794000, 2002000];
-  const gpuT = [1001, 910, 754, 676, 598, 520, 400, 300, 200];
+  const cpuL = [442000, 546000, 650000, 754000, 858000, 962000, 1066000, 1170000, 1274000, 1378000, 1482000, 1586000, 1690000, 1794000, 2002000, 2210000];
+  const cpuB = [546000, 754000, 962000, 1170000, 1378000, 1586000, 1794000, 2002000, 2210000];
+  const gpuT = [1196, 1001, 910, 754, 676, 598, 520, 433, 300, 200];
   const memF = [421000, 546000, 676000, 845000, 1014000, 1352000, 1539000, 2028000, 2437000];
   const intF = [100000, 200000, 267000, 333000, 400000, 467000, 533000, 667000];
   const fs = {};
@@ -78,6 +78,7 @@
   const CL = (n) => '/sys/devices/system/cpu/cpufreq/policy' + n;
   const MALI = '/sys/devices/platform/11500000.mali', GPU = '/sys/kernel/gpu';
   const MIF = '/sys/class/devfreq/17000010.devfreq_mif', INT = '/sys/class/devfreq/17000020.devfreq_int';
+  const VTH = '/sys/module/vmuru_thermal/parameters';
   let sim = { t: 0 }, savedCfg = null, savedAt = 0;
   if (demo) {
     for (const [n, tbl] of [[0, cpuL], [4, cpuB]]) {
@@ -86,12 +87,13 @@
       set(CL(n) + '/scaling_governor', 'schedutil');
       set(CL(n) + '/scaling_min_freq', tbl[0]); set(CL(n) + '/scaling_max_freq', tbl[tbl.length - 1]);
       set(CL(n) + '/scaling_cur_freq', tbl[2]);
-      set(CL(n) + '/schedutil/up_rate_limit_us', 1500); set(CL(n) + '/schedutil/down_rate_limit_us', 20000);
+      set(CL(n) + '/schedutil/up_rate_limit_us', 1500); set(CL(n) + '/schedutil/down_rate_limit_us', 6000);
     }
     set(GPU + '/gpu_freq_table', KHZ(gpuT)); set(GPU + '/gpu_available_governor', 'Static Booster Interactive Dynamic');
-    set(GPU + '/gpu_governor', 'Interactive'); set(GPU + '/gpu_clock', 400);
-    set(GPU + '/gpu_min_clock', 200); set(GPU + '/gpu_max_clock', 1001);
-    set(MALI + '/highspeed_clock', 754000); set(MALI + '/highspeed_load', 68); set(MALI + '/highspeed_delay', 0); set(MALI + '/polling_speed', 16); set(MALI + '/power/autosuspend_delay_ms', 150);
+    set(GPU + '/gpu_governor', 'Interactive'); set(GPU + '/gpu_clock', 433);
+    set(GPU + '/gpu_min_clock', 200); set(GPU + '/gpu_max_clock', 1196);
+    set(MALI + '/highspeed_clock', 598000); set(MALI + '/highspeed_load', 75); set(MALI + '/highspeed_delay', 1); set(MALI + '/polling_speed', 16); set(MALI + '/power/autosuspend_delay_ms', 50);
+    set(VTH + '/enabled', 1); set(VTH + '/profile', 1); set(VTH + '/active_stage', 0); set(VTH + '/max_temp_mc', 46000); set(VTH + '/batt_temp_mc', 35000);
     set(MIF + '/available_frequencies', KHZ(memF)); set(MIF + '/min_freq', memF[0]); set(MIF + '/max_freq', memF[memF.length - 1]); set(MIF + '/cur_freq', memF[2]);
     set(INT + '/available_frequencies', KHZ(intF)); set(INT + '/min_freq', intF[0]); set(INT + '/max_freq', intF[intF.length - 1]);
     set('/sys/block/mmcblk0/queue/scheduler', 'mq-deadline kyber [bfq] none');
@@ -105,7 +107,7 @@
     set('/sys/module/sma1303/parameters/spk_gain_boost_db', 3);
     set('/sys/class/input_booster/enable_event', 1); set('/sys/class/input_booster/touch/head', '500 1066000 1274000 0');
     set('/sys/class/input_booster/touch/tail', '300 754000 858000 0');
-    set('/proc/sys/kernel/osrelease', '4.19.191-Vmuru-v2.0');
+    set('/proc/sys/kernel/osrelease', '4.19.191-Vmuru-v2.3');
   }
   const wander = (base, amp, sp, ph) => base + Math.sin(sim.t * sp + ph) * amp + (Math.random() - 0.5) * amp * 0.25;
   function demoStats() {
@@ -113,6 +115,8 @@
     const load = Math.max(0, Math.min(1, 0.5 + 0.45 * Math.sin(sim.t / 3.2) + (Math.random() - 0.5) * 0.2));
     const zone = (n, base, amp, ph) => 'Z|' + n + '|' + Math.round(wander(base, amp, 0.18, ph) * 1000);
     const pick = (tbl, k) => tbl[Math.max(0, Math.min(tbl.length - 1, Math.round(k * (tbl.length - 1))))];
+    const vthEn = fs[VTH + '/enabled'] === '0' ? '0' : '1';
+    const vthStage = vthEn === '0' ? 0 : (load > 0.85 ? 2 : load > 0.65 ? 1 : 0);
     const lines = [
       zone('LITTLE0', 41 + load * 12, 3, 0), zone('LITTLE1', 42 + load * 11, 3, 1), zone('G3D', 39 + load * 10, 3, 2), zone('battery', 34 + load * 3, 0.6, 3),
       zone('cpu-thermal', 43 + load * 8, 2, 4), zone('pa-thermal', 36, 1, 5),
@@ -121,10 +125,11 @@
       'R|MemTotal:        3790636 kB', 'R|MemAvailable:    ' + Math.round(1650000 + Math.sin(sim.t / 9) * 120000) + ' kB',
       'R|SwapTotal:       2097148 kB', 'R|SwapFree:        ' + Math.round(1500000 - Math.sin(sim.t / 12) * 90000) + ' kB',
       'L|' + (0.4 + load * 2).toFixed(2) + ' 0.80 0.60 1/900 1234',
+      'VT|' + vthStage + '|' + vthEn,
     ];
     return lines.join('\n');
   }
-  const demoInfo = () => 'model|SM-A127F\nsku|a12s\namp|sma1303\nandroid|13\nkernel|4.19.191-Vmuru-v2.0\nselinux|Permissive\nup|' + (86400 + sim.t) + '\nsoc|exynos850\nprop|id=vmuru-ui\nname=Vmuru Tuner\nversion=2.2\nversionCode=4\nauthor=varifocal';
+  const demoInfo = () => 'model|SM-A127F\nsku|a12s\namp|sma1303\nandroid|16\nkernel|4.19.191-Vmuru-v2.3\nselinux|Permissive\nup|' + (86400 + sim.t) + '\nsoc|exynos850\nprop|id=vmuru-ui\nname=Vmuru Tuner\nversion=2.3\nversionCode=5\nauthor=varifocal';
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   /* public */

@@ -13,7 +13,7 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const root = document.documentElement;
   const icon = UI.icon;
-  const VERSION = '2.2';
+  const VERSION = '2.3';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (v) => { const n = parseFloat(v); return isNaN(n) ? NaN : n; };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -26,6 +26,7 @@
   const INT = '/sys/class/devfreq/17000020.devfreq_int';
   const BOOST = '/sys/class/input_booster';
   const BLK = '/sys/block/mmcblk0/queue';
+  const VTH = '/sys/module/vmuru_thermal/parameters';
   const MODDIR = '/data/adb/modules/vmuru-ui';
   const CONFIG = MODDIR + '/config.sh';
 
@@ -63,6 +64,8 @@
   knob('ibEn', BOOST + '/enable_event', { kind: 'bool' });
   knob('ibHead', BOOST + '/touch/head', { kind: 'text' });
   knob('ibTail', BOOST + '/touch/tail', { kind: 'text' });
+  knob('vthEn', VTH + '/enabled', { kind: 'bool', group: 0 });
+  knob('vthProf', VTH + '/profile', { kind: 'enum', opts: ['0', '1', '2'], labels: { '0': 'Cool', '1': 'Balanced', '2': 'Performance' }, group: 1 });
 
   /** Min/max pairs, written max -> min -> max so raising or lowering both work. */
   const RANGES = {
@@ -79,12 +82,12 @@
 
   /* profiles */
   const PRESETS = {
-    eco: { name: 'Eco', icon: 'leaf', sup: 2000, sdn: 6000, ghs: 598000, ghsl: 60, gpoll: 16, gpoff: 50, note: 'Slower CPU ramp, quicker cool-down and a lower GPU boost clock. Best for battery life.' },
-    balanced: { name: 'Balanced', icon: 'balance', sup: 1500, sdn: 20000, ghs: 754000, ghsl: 68, gpoll: 16, gpoff: 150, note: 'Vmuru defaults. Matched to ROM schedutil cadence with a moderate GPU boost.' },
-    performance: { name: 'Perf', icon: 'bolt', sup: 500, sdn: 25000, ghs: 1001000, ghsl: 55, gpoll: 16, gpoff: 250, note: 'GPU boosts higher and earlier, CPU ramps faster and holds its clocks longer.' },
-    gaming: { name: 'Gaming', icon: 'gamepad', sup: 300, sdn: 35000, ghs: 1001000, ghsl: 50, gpoll: 16, gpoff: 400, note: 'Aggressive ramp, GPU stays warm between frames. Expect more heat.' },
+    eco: { name: 'Eco', icon: 'leaf', sup: 2000, sdn: 4000, ghs: 520000, ghsl: 82, ghsd: 2, gpoll: 24, gpoff: 40, vthEn: '1', vthProf: '0', note: 'Cooler thermal ceiling, slower ramp and quick drop-down. Best for battery life.' },
+    balanced: { name: 'Balanced', icon: 'balance', sup: 1500, sdn: 6000, ghs: 598000, ghsl: 75, ghsd: 1, gpoll: 16, gpoff: 50, vthEn: '1', vthProf: '1', note: 'Vmuru defaults. Balanced thermal guard with fast drop-down and clean Mali ramp.' },
+    performance: { name: 'Perf', icon: 'bolt', sup: 500, sdn: 10000, ghs: 754000, ghsl: 68, ghsd: 1, gpoll: 16, gpoff: 100, vthEn: '1', vthProf: '2', note: 'Higher thermal headroom, faster CPU ramp and earlier GPU boost.' },
+    gaming: { name: 'Gaming', icon: 'gamepad', sup: 500, sdn: 12000, ghs: 754000, ghsl: 65, ghsd: 0, gpoll: 16, gpoff: 120, vthEn: '1', vthProf: '1', note: 'Sustained gaming profile. Snappy GPU ramp with Balanced thermal guard to avoid overheating.' },
   };
-  const presetValues = (p) => ({ sup0: p.sup, sup4: p.sup, sdn0: p.sdn, sdn4: p.sdn, ghs: p.ghs, ghsl: p.ghsl, gpoll: p.gpoll, gpoff: p.gpoff });
+  const presetValues = (p) => ({ sup0: p.sup, sup4: p.sup, sdn0: p.sdn, sdn4: p.sdn, ghs: p.ghs, ghsl: p.ghsl, ghsd: p.ghsd, gpoll: p.gpoll, gpoff: p.gpoff, vthEn: p.vthEn, vthProf: p.vthProf });
 
   /* format */
   const mhzOf = (v) => { const n = +v; return n >= 1e8 ? n / 1e6 : n >= 1e4 ? n / 1e3 : n; };
@@ -151,6 +154,7 @@
       S.base[k.id] = val;
     }
     for (const k of Object.values(K)) {
+      if (k.opts) { S.opts[k.id] = k.opts.slice(); continue; }
       if (!k.optsPath) continue;
       const t = raw[k.optsPath];
       let list = k.kind === 'enum' ? parseTokens(t, k.sched) : (t || '').split(/\s+/).filter((x) => x && x !== '0');
@@ -345,9 +349,10 @@
   }
 
   function fEnum(id, o) {
-    const opts = S.opts[id] || [], name = 'e-' + id;
+    const k = K[id], opts = S.opts[id] || [], name = 'e-' + id, labels = (o && o.labels) || (k && k.labels) || {};
+    const un = !S.ok[id];
     const g = '<div class="connected-group" role="radiogroup" aria-label="' + esc(o.label) + '">' + opts.map((v) =>
-      '<label class="segment"><input type="radio" name="' + name + '" value="' + esc(v) + '" data-k="' + id + '"' + (norm(v) === norm(S.val[id]) ? ' checked' : '') + '>' + icon('check') + '<span>' + esc(v) + '</span></label>').join('') + '</div>';
+      '<label class="segment"><input type="radio" name="' + name + '" value="' + esc(v) + '" data-k="' + id + '"' + (norm(v) === norm(S.val[id]) ? ' checked' : '') + (un ? ' disabled' : '') + '>' + icon('check') + '<span>' + esc(labels[v] || v) + '</span></label>').join('') + '</div>';
     return field(id, o, g);
   }
 
@@ -421,7 +426,7 @@
       '<section class="hero morph-host" id="hero" data-state="cool">' + UI.decor('Cookie12Sided', 'a') + UI.decor('SoftBurst', 'b') +
         '<div class="hero-top"><div class="hero-titles"><span class="hero-kicker">Thermal state</span><h2 class="hero-title" id="hero-title">Reading sensors</h2><p class="hero-sub" id="hero-sub">&nbsp;</p></div>' +
         UI.shapeIcon('Cookie9Sided>Sunny', 'thermo', { size: 64, spin: 18, alive: true }) + '</div>' +
-        '<div class="hero-chips"><span class="hero-chip">' + icon('balance') + '<span id="hero-profile">–</span></span><span class="hero-chip">' + icon('save') + '<span id="hero-boot">–</span></span><span class="hero-chip">' + icon('speed') + '<span id="hero-load">Load –</span></span></div></section>' +
+        '<div class="hero-chips"><span class="hero-chip">' + icon('balance') + '<span id="hero-profile">–</span></span><span class="hero-chip" id="hero-vth-wrap" hidden>' + icon('thermo') + '<span id="hero-vth">–</span></span><span class="hero-chip">' + icon('save') + '<span id="hero-boot">–</span></span><span class="hero-chip">' + icon('speed') + '<span id="hero-load">Load –</span></span></div></section>' +
       '<div class="grid-auto" style="gap:12px"><div style="display:grid;gap:12px"><div class="sec-head"><span class="eyebrow">' + icon('bolt', '', 18) + 'Profiles</span></div>' + profiles + '<div class="profile-note" id="profile-note"></div></div></div>' +
       '<div style="display:grid;gap:12px"><div class="sec-head"><span class="eyebrow">' + icon('thermo', '', 18) + 'Temperatures</span></div><div class="grid-2">' +
         tile('l0', { label: 'LITTLE0', sub: 'CPU 0–3', glyph: 'chip', pair: 'Cookie9Sided>Sunny', unit: '°C', wavy: true, badge: true, i: 0 }) +
@@ -488,8 +493,12 @@
   }
 
   function buildSystem() {
-    return head('Device', 'System', 'Touch boost, the boot profile and every thermal zone.') + '<div class="grid-auto">' +
-      card({ glyph: 'touch', pair: 'Clover4Leaf>SoftBurst', i: 0, title: 'Input booster', sub: 'Touch CPU boost head and tail',
+    return head('Device', 'System', 'Smart thermal guard, touch boost, the boot profile and every thermal zone.') + '<div class="grid-auto">' +
+      card({ role: 'primary', glyph: 'thermo', pair: 'Cookie9Sided>Sunny', i: 0, title: 'Smart thermal', sub: 'Adaptive CPU and GPU ceiling guard',
+        badge: '<span class="badge" id="cur-vth">–</span>',
+        body: fBool('vthEn', { label: 'Adaptive guard', hint: 'Steps CPU/GPU ceilings smoothly before the SoC overheats' }) +
+          fEnum('vthProf', { label: 'Thermal profile', hint: 'Cool (-4 °C), Balanced (default), or Performance (+4 °C)' }) }) +
+      card({ glyph: 'touch', pair: 'Clover4Leaf>SoftBurst', i: 1, title: 'Input booster', sub: 'Touch CPU boost head and tail',
         body: fBool('ibEn', { label: 'Enabled', hint: 'Boost on every touch' }) +
           fText('ibHead', { label: 'Head', hint: 'release delay · frequencies' }) + fText('ibTail', { label: 'Tail', hint: 'release delay · frequencies' }) }) +
       card({ role: 'tertiary', glyph: 'volume', pair: 'Sunny>Cookie12Sided', i: 1, title: 'Audio boost', sub: 'Vmuru hardware digital gain',
@@ -521,7 +530,7 @@
   }
 
   function buildConsole() {
-    const quick = [[CL(0) + '/scaling_cur_freq', 'cpu0 clock'], [CL(4) + '/scaling_cur_freq', 'cpu4 clock'], [GPU + '/gpu_clock', 'gpu clock'], [MIF + '/cur_freq', 'mif clock'], ['/proc/sys/vm/swappiness', 'swappiness'], [CONFIG, 'saved config']];
+    const quick = [[VTH + '/active_stage', 'thermal stage'], [CL(0) + '/scaling_cur_freq', 'cpu0 clock'], [CL(4) + '/scaling_cur_freq', 'cpu4 clock'], [GPU + '/gpu_clock', 'gpu clock'], [MIF + '/cur_freq', 'mif clock'], ['/proc/sys/vm/swappiness', 'swappiness'], [CONFIG, 'saved config']];
     return head('Advanced', 'Console', 'Read or write any sysfs value as root. Results are verified by reading the value back.') +
       card({ glyph: 'terminal', pair: 'Gem>Pentagon', i: 0, title: 'Raw access', sub: 'Runs as root through KernelSU',
         body: '<div class="path-chips" aria-label="Quick paths">' + quick.map((q) => '<button class="chip-btn" type="button" data-path="' + esc(q[0]) + '">' + esc(q[1]) + '</button>').join('') + '</div>' +
@@ -552,7 +561,7 @@
       if (sl) { if (num(v) > +sl.max) sl.max = v; sl.value = v; sl.disabled = un; setPf(sl); }
       if (n && document.activeElement !== n) { n.value = v; n.disabled = un; }
     } else if (k.kind === 'enum') {
-      $$('input[data-k="' + id + '"]', f).forEach((r) => { r.checked = norm(r.value) === norm(v); });
+      $$('input[data-k="' + id + '"]', f).forEach((r) => { r.checked = norm(r.value) === norm(v); r.disabled = un; });
     } else if (k.kind === 'bool') {
       const c = $('input[data-k="' + id + '"]', f); if (c) { c.checked = v === '1'; c.disabled = un; }
     } else if (k.kind === 'text') {
@@ -689,6 +698,7 @@
   const TEMPS = { l0: ['LITTLE0'], l1: ['LITTLE1'], g3d: ['G3D'], batt: ['battery', 'Battery', 'batt'] };
   const tone = (t, batt) => (batt ? (t >= 43 ? 'hot' : t >= 38 ? 'warm' : 'cool') : t >= 62 ? 'hot' : t >= 48 ? 'warm' : 'cool');
   const TONE_LABEL = { cool: 'Cool', warm: 'Warm', hot: 'Hot' };
+  const VTH_STAGES = ['Burst', 'Stock peak', 'Sustained', 'Hot', 'Thermal guard'];
   let zoneNames = null, polling = false, lastStats = null;
 
   const STATS = [
@@ -697,6 +707,7 @@
     'echo "G|$(cat ' + GPU + '/gpu_clock 2>/dev/null)"', 'echo "M|$(cat ' + MIF + '/cur_freq 2>/dev/null)"',
     'echo "B|$(cat /sys/class/power_supply/battery/capacity 2>/dev/null)|$(cat /sys/class/power_supply/battery/status 2>/dev/null)"',
     "grep -E '^(MemTotal|MemAvailable|SwapTotal|SwapFree):' /proc/meminfo | sed 's/^/R|/'", 'echo "L|$(cat /proc/loadavg 2>/dev/null)"',
+    'echo "VT|$(cat ' + VTH + '/active_stage 2>/dev/null)|$(cat ' + VTH + '/enabled 2>/dev/null)"',
   ].join('\n');
 
   function parseStats(txt) {
@@ -711,6 +722,7 @@
       else if (p[0] === 'B') o.batt = { pct: parseInt(p[1], 10), status: p[2] || '' };
       else if (p[0] === 'R') { const m = /^(\w+):\s+(\d+)/.exec(p[1] || ''); if (m) o.mem[m[1]] = +m[2]; }
       else if (p[0] === 'L') o.load = parseFloat(p[1]);
+      else if (p[0] === 'VT') o.vth = { stage: parseInt(p[1], 10), en: p[2] ? p[2].trim() : '' };
     }
     return o;
   }
@@ -766,6 +778,15 @@
       $('#hero-sub').textContent = 'Hottest sensor is ' + hottest.name + ' at ' + hottest.t.toFixed(1) + ' °C.';
     }
     const hl = $('#hero-load'); if (hl && st.load != null && !isNaN(st.load)) hl.textContent = 'Load ' + st.load.toFixed(2);
+    const vthWrap = $('#hero-vth-wrap'), vthEl = $('#hero-vth'), curVth = $('#cur-vth');
+    if (st.vth && !isNaN(st.vth.stage)) {
+      const stg = st.vth.en === '0' ? 'Guard off' : (VTH_STAGES[st.vth.stage] || ('Stage ' + st.vth.stage));
+      if (vthWrap) vthWrap.hidden = false;
+      if (vthEl) vthEl.textContent = stg;
+      if (curVth) curVth.textContent = stg;
+    } else if (curVth) {
+      curVth.textContent = S.ok.vthEn ? (S.val.vthEn === '1' ? 'Active' : 'Off') : 'n/a';
+    }
 
     const clk = [['cpu0', st.c0, K.max0 && S.opts.max0], ['cpu4', st.c4, K.max4 && S.opts.max4], ['gpu', st.g, S.opts.gmax], ['mif', st.m, S.opts.mifmax]];
     for (const [id, raw, opts] of clk) {
