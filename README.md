@@ -29,14 +29,14 @@ Color roles were split out of the old single-hue dark-red wash onto a neutral da
 
 ## Install
 
-Zip the repository contents at the archive root, install via **Modules → Install from storage** in KernelSU or SukiSU, and reboot. Open the **WebUI** button on the module card.
+Zip the repository contents at the archive root and flash via **Modules → Install from storage** in KernelSU or SukiSU. On KernelSU builds with hot install (`KSU_HAS_HOT_INSTALL`), updates apply immediately with no reboot while preserving your saved `config.sh`. Tap **WebUI** to tune or **Action** to re-apply your profile live.
 
 To preview in a desktop or phone browser without root, serve `webroot/` and open `index.html?demo`.
 
 ## Files
 
 ```
-module.prop   service.sh   README.md
+module.prop   customize.sh   apply.sh   service.sh   action.sh   README.md
 webroot/
   index.html            shell and inline SVG icons
   css/system.css        M3 Expressive tokens, springs, and button groups
