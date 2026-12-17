@@ -1,6 +1,6 @@
 id=vmuru-ui
 name=Vmuru Tuner
-version=2.3
-versionCode=5
+version=2.4
+versionCode=6
 author=varifocal
-description=Fast, lightweight Material 3 WebUI to tune the Vmuru kernel on Galaxy A12s & M12 (Exynos 850): smart thermal guard, CPU, GPU, memory bus, I/O, VM, TCP, audio gain, camera TDNR, and saveable profiles.
+description=Material 3 Expressive WebUI for tuning the Vmuru kernel on Galaxy A12s and M12 (Exynos 850): smart thermal guard, CPU, GPU, memory bus, I/O, VM, TCP, audio gain, camera TDNR, and boot profiles.

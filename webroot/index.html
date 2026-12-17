@@ -3,20 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1a1313">
+<meta name="theme-color" content="#111318">
 <meta name="color-scheme" content="dark">
 <title>Vmuru Tuner</title>
 <link rel="preload" href="fonts/google-sans-flex.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/system.css">
 <link rel="stylesheet" href="css/app.css">
 <script>
-  // Motion scheme bootstrap (runs before paint): Animations disabled ('lite') by default for instant zero-lag UX; user can enable from the top bar.
   (function () {
     var r = document.documentElement, rd = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
-    var raw = rd('motion') || 'lite', pref = raw === 'full' ? 'expressive' : raw;
-    r.dataset.motionAuto = 'lite';
+    var raw = rd('motion') || 'expressive', pref = raw === 'full' ? 'expressive' : raw;
+    if (pref !== 'expressive' && pref !== 'standard' && pref !== 'lite') pref = 'expressive';
     r.dataset.motionPref = pref;
-    r.dataset.motion = pref === 'auto' ? 'lite' : pref;
+    r.dataset.motion = pref;
   })();
 </script>
 </head>
@@ -35,15 +34,15 @@
         </span>
         <span class="name">Vmuru</span>
       </button>
-      <svg class="icon sep hide-mobile" style="--icon-size:24px" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+      <svg class="icon sep hide-mobile" style="--icon-size:20px" aria-hidden="true"><use href="#i-chevron-right"/></svg>
       <span class="crumb-chip hide-mobile">
-        <span class="chip-icon" aria-hidden="true"><svg class="icon" style="--icon-size:20px"><use href="#i-phone"/></svg></span>
+        <span class="chip-icon" aria-hidden="true"><svg class="icon" style="--icon-size:18px"><use href="#i-phone"/></svg></span>
         <span class="chip-text"><span class="chip-name" id="dev-name">Galaxy A12s</span><span class="chip-sub" id="kernel-ver">Connecting…</span></span>
       </span>
     </nav>
-    <button class="btn btn-outlined square motion-toggle" type="button" data-motion-toggle aria-label="Toggle WebUI animations">
-      <svg class="icon" data-motion-icon aria-hidden="true"><use href="#i-motion-off"/></svg>
-      <span class="motion-text">Animations: <span data-motion-label>Off</span></span>
+    <button class="btn btn-tonal motion-toggle" type="button" data-motion-toggle aria-label="Switch motion mode">
+      <svg class="icon" data-motion-icon aria-hidden="true"><use href="#i-sparkle"/></svg>
+      <span class="motion-text"><span data-motion-label>Expressive</span></span>
     </button>
   </div>
   <div class="header-wavy" id="busy" aria-hidden="true"><div class="wavy-progress wavy-linear compact" data-wavy="indeterminate"><svg class="wavy-canvas" viewBox="0 0 100 12" preserveAspectRatio="none"><path class="wavy-track"/><path class="wavy-active"/></svg></div></div>
@@ -57,8 +56,8 @@
 
   <div class="empty" id="nosu" hidden>
     <span class="shape-icon morph-host" data-morph="Gem>Pentagon" data-alive style="--shape-icon-size:72px;--shape-bg:var(--md-sys-color-error-container);--shape-fg:var(--md-sys-color-on-error-container)"><svg class="shape-bg" viewBox="0 0 1 1"><path d=""/></svg><svg class="icon"><use href="#i-warning"/></svg></span>
-    <h1 class="empty-title">KernelSU API not found</h1>
-    <p class="lede">Open this page from the <b>WebUI</b> button on the module card in the KernelSU / SukiSU manager. In a normal browser, append <code>?demo</code> to the address to preview it with simulated data.</p>
+    <h1 class="empty-title">KernelSU bridge not found</h1>
+    <p class="lede">Open this page from the <b>WebUI</b> button in KernelSU or SukiSU. In a browser, add <code>?demo</code> to the URL to preview with sample data.</p>
   </div>
 
   <div id="panels" hidden></div>
@@ -67,7 +66,7 @@
 <div class="dock" id="dock" hidden role="region" aria-label="Unsaved changes">
   <div class="dock-info">
     <span class="dock-dot" aria-hidden="true"></span>
-    <span class="dock-text"><b id="dock-count">0 changes</b><span id="dock-sub">Not applied yet</span></span>
+    <span class="dock-text"><b id="dock-count">0 changes</b><span id="dock-sub">Not applied</span></span>
   </div>
   <div class="dock-actions">
     <button class="btn btn-xs btn-text" type="button" id="btn-discard">Discard</button>
@@ -93,7 +92,7 @@
     <div class="xdialog-titles">
       <span class="xdialog-kicker">Module</span>
       <h2 class="xdialog-title" id="dlg-info-title">Vmuru Tuner</h2>
-      <p class="xdialog-summary" id="dlg-info-sum">Kernel tuning for the Galaxy A12s</p>
+      <p class="xdialog-summary" id="dlg-info-sum">Exynos 850 kernel tuner</p>
     </div>
   </div>
   <div class="xdialog-body" id="dlg-info-body"></div>
@@ -112,7 +111,7 @@
     </div>
   </div>
   <div class="xdialog-body">
-    <div class="button-group">
+    <div class="button-group fill">
       <button class="btn btn-m btn-standard" type="button" data-close>Cancel</button>
       <button class="btn btn-m btn-filled" type="button" id="dlg-confirm-ok">Delete</button>
     </div>

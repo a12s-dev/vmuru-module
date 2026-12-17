@@ -60,42 +60,59 @@
    * 2. System tokens (--md-sys-*)
    * ====================================================================== */
 
-  /* Color roles (M3 dark-red tonal scheme) */
-  --md-sys-color-background: #1a1313;
-  --md-sys-color-on-background: #eae0e0;
-  --md-sys-color-surface: #1a1313;
-  --md-sys-color-surface-dim: #1a1313;
-  --md-sys-color-surface-bright: #413a39;
-  --md-sys-color-surface-container-lowest: #150c0c;
-  --md-sys-color-surface-container-low: #201a1a;
-  --md-sys-color-surface-container: #261f1f;
-  --md-sys-color-surface-container-high: #2f2828;
-  --md-sys-color-surface-container-highest: #3a3333;
-  --md-sys-color-on-surface: #eae0e0;
-  --md-sys-color-on-surface-variant: #d5c2c2;
-  --md-sys-color-outline: #9e8d8c;
-  --md-sys-color-outline-variant: #524343;
-  --md-sys-color-inverse-surface: #eae0e0;
-  --md-sys-color-inverse-on-surface: #362f2f;
-  --md-sys-color-inverse-primary: #973b42;
-  --md-sys-color-primary: #e37e81;
-  --md-sys-color-on-primary: #430811;
-  --md-sys-color-primary-container: #691f27;
-  --md-sys-color-on-primary-container: #fedad9;
-  --md-sys-color-primary-fixed: #fedad9;
-  --md-sys-color-primary-fixed-dim: #e37e81;
-  --md-sys-color-secondary: #d3aea7;
-  --md-sys-color-on-secondary: #371c18;
-  --md-sys-color-secondary-container: #543631;
-  --md-sys-color-on-secondary-container: #fbd4cd;
-  --md-sys-color-tertiary: #ceb0a0;
-  --md-sys-color-on-tertiary: #341f13;
-  --md-sys-color-tertiary-container: #50382b;
-  --md-sys-color-on-tertiary-container: #f7d6c6;
-  --md-sys-color-tertiary-fixed: #f7d6c6;
+  /* Color roles (M3 Expressive multi-hue dark scheme) */
+  --md-sys-color-background: #111318;
+  --md-sys-color-on-background: #e3e6ee;
+  --md-sys-color-surface: #111318;
+  --md-sys-color-surface-dim: #111318;
+  --md-sys-color-surface-bright: #383c47;
+  --md-sys-color-surface-container-lowest: #0c0e13;
+  --md-sys-color-surface-container-low: #181c24;
+  --md-sys-color-surface-container: #1f242e;
+  --md-sys-color-surface-container-high: #282e3b;
+  --md-sys-color-surface-container-highest: #333a4a;
+  --md-sys-color-on-surface: #e3e6ee;
+  --md-sys-color-on-surface-variant: #c2c7d4;
+  --md-sys-color-outline: #8d93a3;
+  --md-sys-color-outline-variant: #424857;
+  --md-sys-color-inverse-surface: #e3e6ee;
+  --md-sys-color-inverse-on-surface: #282c36;
+  --md-sys-color-inverse-primary: #b03142;
+
+  /* Primary: Coral-Rose (actions, brand, active emphasis) */
+  --md-sys-color-primary: #ff8a95;
+  --md-sys-color-on-primary: #500a17;
+  --md-sys-color-primary-container: #731d2d;
+  --md-sys-color-on-primary-container: #ffd9dc;
+  --md-sys-color-primary-fixed: #ffd9dc;
+  --md-sys-color-primary-fixed-dim: #ff8a95;
+
+  /* Secondary: Periwinkle-Indigo (CPU, controls, active tabs) */
+  --md-sys-color-secondary: #a8c7fa;
+  --md-sys-color-on-secondary: #0a2e61;
+  --md-sys-color-secondary-container: #223d69;
+  --md-sys-color-on-secondary-container: #d6e3ff;
+
+  /* Tertiary: Mint-Teal (GPU, cool thermal, healthy metrics) */
+  --md-sys-color-tertiary: #6dd5b4;
+  --md-sys-color-on-tertiary: #00382a;
+  --md-sys-color-tertiary-container: #0f4e3e;
+  --md-sys-color-on-tertiary-container: #b7f4dd;
+  --md-sys-color-tertiary-fixed: #b7f4dd;
+
+  /* Extended M3E semantic accents (Warm Amber & Smart Violet) */
+  --vm-amber: #ffca6e;
+  --vm-on-amber: #422c00;
+  --vm-amber-container: #573d05;
+  --vm-on-amber-container: #ffe4b5;
+  --vm-violet: #d0bcff;
+  --vm-on-violet: #341d66;
+  --vm-violet-container: #47307a;
+  --vm-on-violet-container: #eaddff;
+
   --md-sys-color-error: #ffb4ab;
   --md-sys-color-on-error: #690005;
-  --md-sys-color-error-container: #93000a;
+  --md-sys-color-error-container: #8f1018;
   --md-sys-color-on-error-container: #ffdad6;
   --md-sys-color-scrim: #000000;
   --md-sys-color-shadow: #000000;
@@ -673,9 +690,9 @@ samp {
   }
 }
 
-.btn:active {
+.btn:is(:active, [data-pressed]) {
   border-radius: var(--btn-pressed);
-  font-weight: 660;
+  font-weight: 680;
   font-variation-settings: 'ROND' 100;
 }
 
@@ -919,39 +936,54 @@ dialog:not([open]) .decor {
   flex-grow: var(--push-hover, 1.3);
 }
 
-/* Standard button group (M3 Expressive): the pressed button widens and its
- * neighbours shrink to make room; hovering previews a smaller version. With
- * .fill the group spans its container, so neighbours visibly compress. */
+/* Standard button group (M3 Expressive): hovered or pressed buttons expand on
+ * the spatial spring and physically push adjacent buttons aside. */
 .button-group {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.button-group.fill > * {
+.button-group > .btn {
   flex: 1 1 auto;
+  transition:
+    flex-grow var(--spring-fast-spatial),
+    padding-inline var(--spring-fast-spatial),
+    border-radius var(--spring-fast-spatial),
+    font-weight var(--spring-fast-spatial),
+    font-variation-settings var(--spring-fast-spatial),
+    background-color var(--spring-default-effects),
+    color var(--spring-default-effects);
 }
 
-.button-group.fill .btn {
-  inline-size: 100%;
+.button-group.fill > * {
+  flex: 1 1 0;
+  min-inline-size: 0;
 }
 
 @media (hover: hover) {
-  .button-group .btn:hover {
-    padding-inline: calc(var(--btn-pad) + 8px);
+  .button-group > .btn:hover {
+    flex-grow: 1.38;
+    padding-inline: calc(var(--btn-pad) + 10px);
   }
 }
 
-/* Connected button group (M3 Expressive, replaces segmented buttons). Widths
- * stay fixed; the selected segment morphs into a full pill. */
+.button-group > .btn:is(:active, [data-pressed]) {
+  flex-grow: 1.72;
+  padding-inline: calc(var(--btn-pad) + 14px);
+  border-radius: var(--btn-pressed);
+}
+
+/* Connected button group (M3 Expressive): selected, hovered, or held segments
+ * expand and morph corners while pushing neighbouring segments smoothly. */
 .connected-group {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
-  gap: 2px;
+  gap: 3px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -960,11 +992,12 @@ dialog:not([open]) .decor {
 .segment {
   position: relative;
   isolation: isolate;
+  flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-block-size: 40px;
-  padding-inline: 18px;
+  min-block-size: 44px;
+  padding-inline: 14px;
   border-radius: var(--shape-s);
   background-color: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface-variant);
@@ -976,27 +1009,37 @@ dialog:not([open]) .decor {
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   transition:
+    flex-grow var(--spring-fast-spatial),
+    padding-inline var(--spring-fast-spatial),
     border-radius var(--spring-fast-spatial),
     font-weight var(--spring-fast-spatial),
     font-stretch var(--spring-fast-spatial),
     font-variation-settings var(--spring-fast-spatial),
     background-color var(--spring-default-effects),
-    color var(--spring-default-effects),
-    scale var(--spring-fast-spatial);
+    color var(--spring-default-effects);
 }
 
 .segment:first-of-type {
-  border-start-start-radius: 20px;
-  border-end-start-radius: 20px;
+  border-start-start-radius: 22px;
+  border-end-start-radius: 22px;
 }
 
 .segment:last-of-type {
-  border-start-end-radius: 20px;
-  border-end-end-radius: 20px;
+  border-start-end-radius: 22px;
+  border-end-end-radius: 22px;
+}
+
+@media (hover: hover) {
+  .segment:hover {
+    flex-grow: 1.32;
+    padding-inline: 18px;
+    border-radius: 14px;
+  }
 }
 
 .segment:has(:checked) {
-  border-radius: 20px;
+  flex-grow: 1.28;
+  border-radius: 22px;
   background-color: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
   font: var(--type-label-l-em);
@@ -1004,8 +1047,10 @@ dialog:not([open]) .decor {
   font-variation-settings: 'ROND' 80;
 }
 
-.segment:active {
-  border-radius: var(--shape-xs);
+.segment:is(:active, [data-pressed]) {
+  flex-grow: 1.65;
+  padding-inline: 20px;
+  border-radius: 10px;
 }
 
 .segment input {

@@ -1,17 +1,16 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later
  * Copyright (C) 2026 Varifocal. Licensed under the GNU AGPL v3.0 or later. See LICENSE.
  *
- * Design-system runtime for the Vmuru Tuner WebUI. A plain-JS port of the pieces
- * of varifocal.github.io that need script: motion schemes, spring maths, shape
- * morphing, pointer ripple + press springs, the wavy progress indicator and the
- * M3 Expressive loading indicator.
+ * Lightweight Material 3 Expressive runtime.
+ * Keeps idle CPU near zero on Exynos 850 WebViews by delegating button
+ * expand-and-push springs to GPU-composited CSS transitions and redrawing
+ * wavy meters only when values change.
  */
 (function () {
   'use strict';
 
   const root = document.documentElement;
   const SH = window.VM_SHAPES || { paths: {}, morph: {} };
-  const NS = 'http://www.w3.org/2000/svg';
   const lite = () => root.dataset.motion === 'lite' || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
@@ -38,21 +37,18 @@
 
   /* motion scheme */
   const motion = {
-    order: ['lite', 'expressive', 'standard'],
-    labels: { lite: 'Off', expressive: 'On', standard: 'Smooth' },
-    icons: { lite: 'motion-off', expressive: 'sparkle', standard: 'bolt' },
+    order: ['expressive', 'standard', 'lite'],
+    labels: { expressive: 'Expressive', standard: 'Standard', lite: 'Off' },
+    icons: { expressive: 'sparkle', standard: 'bolt', lite: 'motion-off' },
     pref() {
       const raw = root.dataset.motionPref;
       const p = raw === 'full' ? 'expressive' : raw;
-      return motion.order.includes(p) ? p : 'lite';
+      return motion.order.includes(p) ? p : 'expressive';
     },
     apply(pref) {
       root.dataset.motionPref = pref;
       root.dataset.motion = pref;
-      try {
-        if (pref === 'lite') localStorage.removeItem('motion');
-        else localStorage.setItem('motion', pref);
-      } catch (e) {}
+      try { localStorage.setItem('motion', pref); } catch (e) {}
       document.querySelectorAll('[data-motion-toggle]').forEach((b) => {
         b.dataset.scheme = pref;
         b.classList.toggle('square', pref === 'lite');
@@ -61,7 +57,7 @@
         if (l) l.textContent = motion.labels[pref];
         const i = b.querySelector('[data-motion-icon]');
         if (i) i.innerHTML = '<use href="#i-' + motion.icons[pref] + '"/>';
-        b.title = pref === 'lite' ? 'Animations disabled (click to enable)' : 'Animations enabled (' + motion.labels[pref] + ')';
+        b.title = 'Motion: ' + motion.labels[pref] + ' (tap to switch)';
       });
       document.dispatchEvent(new CustomEvent('vm:motion', { detail: root.dataset.motion }));
     },
@@ -70,23 +66,6 @@
       document.querySelectorAll('[data-motion-toggle]').forEach((b) =>
         b.addEventListener('click', () => motion.apply(motion.order[(motion.order.indexOf(motion.pref()) + 1) % motion.order.length])),
       );
-      // Auto: probe frame timing once per visit and drop to lite on slow devices.
-      if (motion.pref() === 'auto' && root.dataset.motionAuto === 'expressive') {
-        let stored = null;
-        try { stored = sessionStorage.getItem('motion-probe'); } catch (e) { stored = 'ok'; }
-        if (stored) return;
-        const gaps = []; let last = 0;
-        const sample = (now) => {
-          if (last) gaps.push(now - last);
-          last = now;
-          if (gaps.length < 60) return requestAnimationFrame(sample);
-          gaps.sort((a, b) => a - b);
-          const slow = gaps[gaps.length >> 1] > 34;
-          try { sessionStorage.setItem('motion-probe', slow ? 'slow' : 'ok'); } catch (e) {}
-          if (slow) { root.dataset.motionAuto = 'lite'; motion.apply('auto'); }
-        };
-        requestAnimationFrame(() => requestAnimationFrame(sample));
-      }
     },
   };
 
@@ -111,7 +90,6 @@
     return d + 'Z';
   }
 
-  /** Markup for a shape icon: morphing Material shape behind an upright glyph. */
   function shapeIcon(pair, glyph, opts) {
     opts = opts || {};
     const start = SH.morph[pair] ? cubicsPath(SH.morph[pair][0]) : '';
@@ -122,7 +100,6 @@
       '<svg class="shape-bg" viewBox="0 0 1 1"><path d="' + start + '"/></svg>' + (glyph ? icon(glyph) : '') + '</span>'
     );
   }
-  /** A big decorative static shape that slowly turns. */
   function decor(name, cls) {
     return '<svg class="decor ' + (cls || '') + '" viewBox="0 0 1 1" aria-hidden="true"><path d="' + (SH.paths[name] || '') + '"/></svg>';
   }
@@ -139,10 +116,11 @@
     st.from = st.p; st.to = target; st.t0 = performance.now();
     if (st.raf) return;
     const tick = (now) => {
-      const s = springAt(SPATIAL, (now - st.t0) / 1000);
+      const elapsed = (now - st.t0) / 1000;
+      const s = springAt(SPATIAL, elapsed);
       st.p = st.from + (st.to - st.from) * s;
       path.setAttribute('d', morphPath(pair, st.p));
-      if ((now - st.t0) / 1000 < 1.4) st.raf = requestAnimationFrame(tick);
+      if (elapsed < 0.55) st.raf = requestAnimationFrame(tick);
       else { st.raf = 0; st.p = st.to; path.setAttribute('d', morphPath(pair, st.p)); }
     };
     st.raf = requestAnimationFrame(tick);
@@ -161,12 +139,9 @@
     document.addEventListener('pointerdown', (e) => {
       const h = host(e); if (!h || e.pointerType === 'mouse') return;
       on(h);
-      hold.set(h, setTimeout(() => off(h), 900));
+      hold.set(h, setTimeout(() => off(h), 600));
     }, { passive: true });
-    document.addEventListener('focusin', (e) => { const h = host(e); if (h && e.target.matches && e.target.matches(':focus-visible')) on(h); });
-    document.addEventListener('focusout', (e) => { const h = host(e); if (h) off(h); });
   }
-  /** Fill in any shape icons that were rendered before ui.js touched them. */
   function hydrate(scope) {
     (scope || document).querySelectorAll('.shape-icon[data-morph]').forEach((s) => {
       const p = s.querySelector('.shape-bg path');
@@ -174,64 +149,8 @@
     });
   }
 
-  /* ripple + press spring */
-  const RIPPLE = '.btn, .state, .segment, .list-row, .icon-btn, .chip-btn';
-  const CARDS = '.xcard, .tile, .card, .hero, .list-row, .field-card, .stat';
-  const PUSH = '.btn, .segment, .icon-btn, .chip-btn, .floating-toolbar .item, .brand';
-  const NUDGE = 'li, .btn, .segment, .icon-btn, .chip-btn, .list-row, .card, .tile, .stat, .brand, .item';
-  const PRESS = { stiffness: 620, dampingRatio: 0.78, durationMs: 240 };
-  const RELEASE = { stiffness: 520, dampingRatio: 0.56, durationMs: 480 };
-  const RELEASE_STD = { stiffness: 900, dampingRatio: 0.88, durationMs: 280 };
-  const ID = { x: 0, y: 0, sx: 1, sy: 1 };
-  const jobs = new WeakMap();
-  const holds = new WeakMap();
-  const lerp = (a, b, p) => a + (b - a) * p;
-
-  function poseAt(job, now) {
-    const el = now - job.t0;
-    if (el >= job.spec.durationMs) return job.to;
-    const p = springAt(job.spec, el / 1000);
-    return { x: lerp(job.from.x, job.to.x, p), y: lerp(job.from.y, job.to.y, p), sx: lerp(job.from.sx, job.to.sx, p), sy: lerp(job.from.sy, job.to.sy, p) };
-  }
-  const isId = (p) => Math.abs(p.x) < 0.01 && Math.abs(p.y) < 0.01 && Math.abs(p.sx - 1) < 0.0005 && Math.abs(p.sy - 1) < 0.0005;
-  function springToPose(el, to, spec, hold) {
-    const now = performance.now();
-    const prev = jobs.get(el);
-    const from = prev ? poseAt(prev, now) : ID;
-    if (prev) prev.anim.cancel();
-    const steps = 28, kf = [];
-    for (let i = 0; i <= steps; i++) {
-      const f = i / steps;
-      const p = i === steps ? 1 : springAt(spec, (f * spec.durationMs) / 1000);
-      const x = lerp(from.x, to.x, p), y = lerp(from.y, to.y, p), sx = lerp(from.sx, to.sx, p), sy = lerp(from.sy, to.sy, p);
-      kf.push({ offset: f, transform: i === steps && isId(to) ? 'none' : 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,0) scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')' });
-    }
-    const anim = el.animate(kf, { duration: spec.durationMs, easing: 'linear', fill: hold ? 'forwards' : 'none' });
-    const job = { from, to, spec, t0: now, anim };
-    jobs.set(el, job);
-    if (!hold) anim.onfinish = () => { if (jobs.get(el) === job) jobs.delete(el); };
-  }
-  function neighbours(origin, strength) {
-    const item = origin.parentElement && origin.parentElement.tagName === 'LI' ? origin.parentElement : origin;
-    const parent = item.parentElement;
-    if (!parent || /^(BODY|HTML|MAIN|SECTION|ARTICLE)$/i.test(parent.tagName)) return [];
-    const sibs = Array.from(parent.children).filter((c) => c !== item && !c.hidden && c.matches && c.matches(NUDGE));
-    const r = item.getBoundingClientRect();
-    if (!r.width || !r.height) return [];
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2, out = [];
-    for (const s of sibs) {
-      const sr = s.getBoundingClientRect();
-      if (!sr.width || !sr.height) continue;
-      const gx = Math.max(0, sr.left - r.right, r.left - sr.right), gy = Math.max(0, sr.top - r.bottom, r.top - sr.bottom);
-      const dist = Math.hypot(gx, gy), sameRow = gy === 0 && gx <= 140;
-      if (dist > 56 && !sameRow) continue;
-      const vx = sr.left + sr.width / 2 - cx, vy = sr.top + sr.height / 2 - cy, len = Math.hypot(vx, vy);
-      if (len < 1) continue;
-      const push = strength * (dist <= 56 ? 1 : 0.42);
-      out.push({ el: s, nx: (vx / len) * push, ny: (vy / len) * push });
-    }
-    return out;
-  }
+  /* lightweight pointer-origin ripple + touch press-hold state for CSS expand-and-push */
+  const RIPPLE = '.btn, .state, .segment, .list-row, .icon-btn, .chip-btn, .step-btn, .floating-toolbar .item';
   function layer(host) {
     let l = host.querySelector(':scope > .vf-ripple-layer');
     if (!l) { l = document.createElement('span'); l.className = 'vf-ripple-layer'; l.setAttribute('aria-hidden', 'true'); host.prepend(l); }
@@ -240,68 +159,50 @@
   function initRipples() {
     document.addEventListener('pointerdown', (ev) => {
       if (ev.button !== 0 && ev.pointerType === 'mouse') return;
-      if (lite()) return;
       const t = ev.target;
       if (!t || !t.closest) return;
       if (t.closest('input[type=range], input[type=text], input[type=number], select, textarea, pre')) return;
-      const control = t.closest(PUSH), card = t.closest(CARDS);
-      const isBtn = !!control && (!card || (card.contains(control) && control !== card));
-      const target = isBtn ? control : card;
-      const ok = !!target && !target.disabled && target.getAttribute('aria-disabled') !== 'true';
-      let rect = null, nb = [];
-      if (ok) {
-        rect = target.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0) nb = neighbours(target, isBtn ? 7.5 : 5.5); else rect = null;
-      }
       const rh = t.closest(RIPPLE);
-      const rok = !!rh && !rh.disabled && rh.getAttribute('aria-disabled') !== 'true' && !rh.hasAttribute('data-no-ripple');
-      const rr = rok ? rh.getBoundingClientRect() : null;
-      const rel = root.dataset.motion === 'standard' ? RELEASE_STD : RELEASE;
+      if (!rh || rh.disabled || rh.getAttribute('aria-disabled') === 'true') return;
 
-      if (ok && target && rect) {
-        clearTimeout(holds.get(target));
-        const s = rect.width > 560 ? 0.985 : rect.width > 380 ? 0.975 : 0.964;
-        springToPose(target, isBtn ? { x: 0, y: 0, sx: 1.045, sy: 0.955 } : { x: 0, y: 0, sx: s, sy: s }, PRESS, true);
-        nb.forEach((n) => springToPose(n.el, { x: n.nx, y: n.ny, sx: 1, sy: 1 }, PRESS, true));
-        const sx = ev.clientX, sy = ev.clientY, down = performance.now();
-        let ended = false;
-        const finish = (cancel) => {
-          if (ended) return; ended = true;
-          removeEventListener('pointerup', up); removeEventListener('pointercancel', cn); removeEventListener('pointermove', mv);
-          const all = () => { springToPose(target, ID, rel, false); nb.forEach((n) => springToPose(n.el, ID, rel, false)); };
-          const el = performance.now() - down;
-          if (cancel || el >= 95) all(); else holds.set(target, setTimeout(all, 95 - el));
-        };
-        const up = () => finish(false), cn = () => finish(true);
-        const mv = (m) => { if (Math.hypot(m.clientX - sx, m.clientY - sy) > 12) finish(true); };
-        addEventListener('pointerup', up, { passive: true });
-        addEventListener('pointercancel', cn, { passive: true });
-        addEventListener('pointermove', mv, { passive: true });
-      }
-      if (rh && rr && rr.width > 0 && rr.height > 0) {
-        const x = ev.clientX - rr.left, y = ev.clientY - rr.top;
-        const d = Math.hypot(Math.max(x, rr.width - x), Math.max(y, rr.height - y)) * 2;
-        const wave = document.createElement('span');
-        wave.className = 'vf-ripple-wave';
-        wave.style.cssText = 'width:' + d + 'px;height:' + d + 'px;left:' + (x - d / 2) + 'px;top:' + (y - d / 2) + 'px';
-        layer(rh).append(wave);
-        requestAnimationFrame(() => { wave.dataset.active = ''; });
-        let released = false;
-        const rel2 = () => {
-          if (released) return; released = true;
-          wave.dataset.fade = '';
-          wave.addEventListener('transitionend', () => wave.remove(), { once: true });
-          setTimeout(() => wave.remove(), 480);
-          removeEventListener('pointerup', rel2); removeEventListener('pointercancel', rel2);
-        };
-        addEventListener('pointerup', rel2, { passive: true });
-        addEventListener('pointercancel', rel2, { passive: true });
-        rh.addEventListener('pointerleave', rel2, { once: true, passive: true });
-      }
+      // Mark pressed state briefly so quick taps still show the full M3E expand-and-push spring.
+      const downAt = performance.now();
+      rh.setAttribute('data-pressed', '');
+      const clearPress = () => {
+        removeEventListener('pointerup', clearPress);
+        removeEventListener('pointercancel', clearPress);
+        const rem = Math.max(0, 110 - (performance.now() - downAt));
+        if (rem) setTimeout(() => rh.removeAttribute('data-pressed'), rem);
+        else rh.removeAttribute('data-pressed');
+      };
+      addEventListener('pointerup', clearPress, { passive: true });
+      addEventListener('pointercancel', clearPress, { passive: true });
+
+      if (lite() || rh.hasAttribute('data-no-ripple')) return;
+      const rr = rh.getBoundingClientRect();
+      if (rr.width <= 0 || rr.height <= 0) return;
+      const x = ev.clientX - rr.left, y = ev.clientY - rr.top;
+      const d = Math.hypot(Math.max(x, rr.width - x), Math.max(y, rr.height - y)) * 2;
+      const wave = document.createElement('span');
+      wave.className = 'vf-ripple-wave';
+      wave.style.cssText = 'width:' + d + 'px;height:' + d + 'px;left:' + (x - d / 2) + 'px;top:' + (y - d / 2) + 'px';
+      layer(rh).append(wave);
+      requestAnimationFrame(() => { wave.dataset.active = ''; });
+      let released = false;
+      const rel = () => {
+        if (released) return; released = true;
+        wave.dataset.fade = '';
+        wave.addEventListener('transitionend', () => wave.remove(), { once: true });
+        setTimeout(() => wave.remove(), 420);
+        removeEventListener('pointerup', rel); removeEventListener('pointercancel', rel);
+      };
+      addEventListener('pointerup', rel, { passive: true });
+      addEventListener('pointercancel', rel, { passive: true });
+      rh.addEventListener('pointerleave', rel, { once: true, passive: true });
     }, { passive: true });
   }
 
-  /* wavy progress */
+  /* wavy progress (on-demand redraws, zero idle 60fps burn) */
   const H = 12, CY = H / 2;
   const bars = new Set();
   let wraf = 0, wlast = 0;
@@ -313,25 +214,25 @@
   function wave(parts, x0, x1, amp, wl, phase) {
     const len = x1 - x0;
     if (len < 0.5) return;
-    if (amp < 0.08) { parts.push('M' + x0.toFixed(2) + ' ' + CY + ' L' + x1.toFixed(2) + ' ' + CY); return; }
-    const k = (Math.PI * 2) / wl, step = wl / 6;
+    if (amp < 0.08) { parts.push('M' + x0.toFixed(1) + ' ' + CY + ' L' + x1.toFixed(1) + ' ' + CY); return; }
+    const k = (Math.PI * 2) / wl, step = wl / 4;
     const yAt = (x) => CY + Math.sin((x - phase) * k) * amp;
     const dyAt = (x) => Math.cos((x - phase) * k) * amp * k;
     let x = x0, y = yAt(x), dy = dyAt(x);
-    parts.push('M' + x.toFixed(2) + ' ' + y.toFixed(2));
+    parts.push('M' + x.toFixed(1) + ' ' + y.toFixed(1));
     while (x < x1 - 0.01) {
       const nx = Math.min(x + step, x1), h = nx - x, ny = yAt(nx), ndy = dyAt(nx);
-      parts.push('C' + (x + h / 3).toFixed(2) + ' ' + (y + (h / 3) * dy).toFixed(2) + ',' + (nx - h / 3).toFixed(2) + ' ' + (ny - (h / 3) * ndy).toFixed(2) + ',' + nx.toFixed(2) + ' ' + ny.toFixed(2));
+      parts.push('C' + (x + h / 3).toFixed(1) + ' ' + (y + (h / 3) * dy).toFixed(1) + ',' + (nx - h / 3).toFixed(1) + ' ' + (ny - (h / 3) * ndy).toFixed(1) + ',' + nx.toFixed(1) + ' ' + ny.toFixed(1));
       x = nx; y = ny; dy = ndy;
     }
   }
-  const flat = (parts, x0, x1) => { if (x1 - x0 >= 0.5) parts.push('M' + x0.toFixed(2) + ' ' + CY + ' L' + x1.toFixed(2) + ' ' + CY); };
+  const flat = (parts, x0, x1) => { if (x1 - x0 >= 0.5) parts.push('M' + x0.toFixed(1) + ' ' + CY + ' L' + x1.toFixed(1) + ' ' + CY); };
 
   function draw(b) {
     const w = b.width;
     if (w <= 4) return;
     const stroke = b.compact ? 3 : 3.8, pad = stroke / 2 + 1, left = pad, right = w - pad, span = Math.max(0, right - left);
-    const gap = stroke + 5, wl = b.compact ? 36 : 40, base = b.compact ? 2.4 : 3.0;
+    const gap = stroke + 5, wl = b.compact ? 34 : 38, base = b.compact ? 2.4 : 3.0;
     const act = [], trk = [];
     if (b.mode === 'indeterminate') {
       const t = b.indet, segs = [];
@@ -375,18 +276,19 @@
         if (r.width > 4) { b.width = r.width; b.svg.setAttribute('viewBox', '0 0 ' + r.width.toFixed(1) + ' ' + H); } else continue;
       }
       if (b.mode === 'indeterminate') {
-        b.indet = (b.indet + dt / (l ? 3.2 : 1.85)) % 1;
-        if (!l) b.phase = (b.phase + 44 * dt) % 4000;
+        if (!root.hasAttribute('data-busy')) continue;
+        b.indet = (b.indet + dt / (l ? 3.0 : 1.75)) % 1;
+        if (!l) b.phase = (b.phase + 40 * dt) % 4000;
         draw(b); go = true;
       } else {
         const diff = b.target - b.current;
-        if (Math.abs(diff) > 0.0005) {
-          b.current += diff * (l ? 1 : 1 - Math.exp(-14 * dt));
-          if (Math.abs(b.target - b.current) <= 0.0005) b.current = b.target;
+        if (Math.abs(diff) > 0.001) {
+          b.current += diff * (l ? 1 : 1 - Math.exp(-16 * dt));
+          if (Math.abs(b.target - b.current) <= 0.001) b.current = b.target;
+          b.phase = (b.phase + 18 * dt) % 4000;
           b.dirty = true;
         }
-        if (!l && b.current > 0.004 && b.current < 0.996) { b.phase = (b.phase + 22 * dt) % 4000; b.dirty = true; go = true; }
-        if (b.dirty) { draw(b); go = go || Math.abs(b.target - b.current) > 0.0005; }
+        if (b.dirty) { draw(b); go = go || Math.abs(b.target - b.current) > 0.001; }
       }
     }
     if (go) wraf = requestAnimationFrame(wavyStep);
@@ -460,28 +362,14 @@
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && live.size && !lraf) lraf = requestAnimationFrame(ltick); });
 
-  /* numbers */
-  const tweens = new WeakMap();
-  /** Count a number up or down to `to`, rendered through fmt. */
+  /* fast tabular number updates without 60fps per-tile RAF storms */
   function tween(el, to, fmt) {
-    const prev = tweens.get(el);
-    const from = prev ? prev.cur : parseFloat(el.dataset.v);
-    if (isNaN(to)) { el.textContent = fmt(NaN); el.dataset.v = ''; tweens.delete(el); return; }
-    if (lite() || isNaN(from) || Math.abs(from - to) < 1e-9) { el.textContent = fmt(to); el.dataset.v = to; tweens.set(el, { cur: to }); return; }
-    if (prev && prev.raf) cancelAnimationFrame(prev.raf);
-    const t0 = performance.now(), st = { cur: from, raf: 0 };
-    tweens.set(el, st);
-    const go = (now) => {
-      const p = Math.min(1, (now - t0) / 520), e = 1 - Math.pow(1 - p, 3);
-      st.cur = from + (to - from) * e;
-      el.textContent = fmt(st.cur);
-      if (p < 1) st.raf = requestAnimationFrame(go); else { st.cur = to; el.textContent = fmt(to); }
-    };
-    st.raf = requestAnimationFrame(go);
+    if (!el) return;
+    if (isNaN(to)) { el.textContent = fmt(NaN); el.dataset.v = ''; return; }
+    el.textContent = fmt(to);
     el.dataset.v = to;
   }
 
-  /* start */
   function init() {
     motion.init();
     initMorphHosts();
@@ -491,6 +379,6 @@
 
   window.UI = {
     icon, shapeIcon, decor, hydrate, motion, lite, springAt, SPATIAL, FAST, morphTo, setHostMorph,
-    wavyMarkup, wavyHydrate, wavySet, wavyMode, loadingMarkup, loadingHydrate, tween, init,
+    wavyMarkup, wavyHydrate, wavySet, wavyMode, wakeWavy, loadingMarkup, loadingHydrate, tween, init,
   };
 })();

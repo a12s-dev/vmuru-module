@@ -13,7 +13,7 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const root = document.documentElement;
   const icon = UI.icon;
-  const VERSION = '2.3';
+  const VERSION = '2.4';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (v) => { const n = parseFloat(v); return isNaN(n) ? NaN : n; };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -114,7 +114,7 @@
     toastT = setTimeout(() => t.removeAttribute('data-show'), tone === 'bad' ? 3600 : 2400);
   }
   let busyN = 0;
-  function busy(on) { busyN = Math.max(0, busyN + (on ? 1 : -1)); if (busyN) root.setAttribute('data-busy', ''); else root.removeAttribute('data-busy'); }
+  function busy(on) { busyN = Math.max(0, busyN + (on ? 1 : -1)); if (busyN) { root.setAttribute('data-busy', ''); if (UI.wakeWavy) UI.wakeWavy(); } else root.removeAttribute('data-busy'); }
 
   /* console */
   const logLines = [];
@@ -339,12 +339,15 @@
   }
 
   function fNum(id, o) {
-    const k = K[id], un = !S.ok[id], v = S.val[id] === '' ? 0 : S.val[id];
+    const un = !S.ok[id], v = S.val[id] === '' ? 0 : S.val[id];
     const max = Math.max(o.max, num(v) || 0);
     const w = Math.max(3, String(max).length) + 0.6;
     const ro = '<label class="readout"><input type="number" inputmode="numeric" data-n="' + id + '" value="' + esc(v) + '" min="' + o.min + '" step="' + o.step + '"' + (un ? ' disabled' : '') +
       ' style="inline-size:' + w + 'ch" aria-label="' + esc(o.label) + ' value">' + (o.unit ? '<small>' + o.unit + '</small>' : '') + '</label>';
-    const sl = '<input class="slider" type="range" data-k="' + id + '" min="' + o.min + '" max="' + max + '" step="' + o.step + '" value="' + esc(v) + '"' + (un ? ' disabled' : '') + ' aria-label="' + esc(o.label) + '">';
+    const sl = '<div class="slider-row">' +
+      '<button class="step-btn" type="button" data-step-k="' + id + '" data-step-dir="-1" data-step-amt="' + o.step + '" data-step-min="' + o.min + '" data-step-max="' + max + '"' + (un ? ' disabled' : '') + ' aria-label="Decrease ' + esc(o.label) + '">' + icon('minus') + '</button>' +
+      '<div class="slider-track-box"><input class="slider" type="range" data-k="' + id + '" min="' + o.min + '" max="' + max + '" step="' + o.step + '" value="' + esc(v) + '"' + (un ? ' disabled' : '') + ' aria-label="' + esc(o.label) + '"></div>' +
+      '<button class="step-btn" type="button" data-step-k="' + id + '" data-step-dir="1" data-step-amt="' + o.step + '" data-step-min="' + o.min + '" data-step-max="' + max + '"' + (un ? ' disabled' : '') + ' aria-label="Increase ' + esc(o.label) + '">' + icon('plus') + '</button></div>';
     return field(id, o, sl, ro);
   }
 
@@ -359,18 +362,31 @@
   function fFreq(id, o) {
     const opts = S.opts[id] || [], un = !S.ok[id] || !opts.length;
     const i = idxOf(opts, S.val[id]);
-    const sl = '<input class="slider" type="range" data-f="' + id + '" min="0" max="' + Math.max(0, opts.length - 1) + '" step="1" value="' + i + '"' + (un ? ' disabled' : '') + ' aria-label="' + esc(o.label) + '">';
+    const sl = '<div class="slider-row">' +
+      '<button class="step-btn" type="button" data-step-f="' + id + '" data-step-dir="-1"' + (un ? ' disabled' : '') + ' aria-label="Lower ' + esc(o.label) + '">' + icon('minus') + '</button>' +
+      '<div class="slider-track-box"><input class="slider" type="range" data-f="' + id + '" min="0" max="' + Math.max(0, opts.length - 1) + '" step="1" value="' + i + '"' + (un ? ' disabled' : '') + ' aria-label="' + esc(o.label) + '"></div>' +
+      '<button class="step-btn" type="button" data-step-f="' + id + '" data-step-dir="1"' + (un ? ' disabled' : '') + ' aria-label="Raise ' + esc(o.label) + '">' + icon('plus') + '</button></div>';
     return field(id, o, sl, '<span class="readout" data-ro="' + id + '">' + (opts.length ? fmtF(opts[i]) : '–') + '</span>');
   }
 
   function fRange(rid, o) {
     const R = RANGES[rid], opts = S.opts[R.min] || [], un = !S.ok[R.min] || !S.ok[R.max] || opts.length < 2;
     const a = idxOf(opts, S.val[R.min]), b = idxOf(opts, S.val[R.max]), n = Math.max(1, opts.length - 1);
-    const readout = '<span class="range-readout" data-rr="' + rid + '"><span>' + (opts.length ? fmtF(opts[a]) : '–') + '</span><i></i><span>' + (opts.length ? fmtF(opts[b]) : '–') + '</span></span>';
-    const ctl = '<div class="dual" data-dual="' + rid + '" style="--a:' + a / n + ';--b:' + b / n + '"><div class="dual-track"></div>' +
-      '<input type="range" data-r="' + rid + '" data-end="min" min="0" max="' + n + '" step="1" value="' + a + '"' + (un ? ' disabled' : '') + ' aria-label="Minimum frequency">' +
-      '<input type="range" data-r="' + rid + '" data-end="max" min="0" max="' + n + '" step="1" value="' + b + '"' + (un ? ' disabled' : '') + ' aria-label="Maximum frequency"></div>';
-    return field(rid, Object.assign({ unsupported: un }, o), ctl, readout);
+    const ctl = '<div class="freq-bounds" data-dual="' + rid + '" style="--a:' + a / n + ';--b:' + b / n + '">' +
+      '<div class="freq-bar"><div class="freq-fill"></div></div>' +
+      '<div class="bound-grid">' +
+        '<div class="bound-box"><div class="bound-head"><span class="bound-tag">Min</span><span class="bound-val" data-bval="' + rid + '-min">' + (opts.length ? fmtF(opts[a]) : '–') + '</span></div>' +
+          '<div class="bound-btns">' +
+            '<button class="step-btn" type="button" data-bound="' + rid + '" data-end="min" data-dir="-1"' + (un || a <= 0 ? ' disabled' : '') + ' aria-label="Lower minimum frequency">' + icon('minus') + '</button>' +
+            '<button class="step-btn" type="button" data-bound="' + rid + '" data-end="min" data-dir="1"' + (un || a >= b ? ' disabled' : '') + ' aria-label="Raise minimum frequency">' + icon('plus') + '</button>' +
+          '</div></div>' +
+        '<div class="bound-box"><div class="bound-head"><span class="bound-tag">Max</span><span class="bound-val" data-bval="' + rid + '-max">' + (opts.length ? fmtF(opts[b]) : '–') + '</span></div>' +
+          '<div class="bound-btns">' +
+            '<button class="step-btn" type="button" data-bound="' + rid + '" data-end="max" data-dir="-1"' + (un || b <= a ? ' disabled' : '') + ' aria-label="Lower maximum frequency">' + icon('minus') + '</button>' +
+            '<button class="step-btn" type="button" data-bound="' + rid + '" data-end="max" data-dir="1"' + (un || b >= n ? ' disabled' : '') + ' aria-label="Raise maximum frequency">' + icon('plus') + '</button>' +
+          '</div></div>' +
+      '</div></div>';
+    return field(rid, Object.assign({ unsupported: un }, o), ctl);
   }
 
   function fBool(id, o) {
@@ -443,12 +459,12 @@
   function cpuCard(n, i) {
     const r = 'cpu' + n, cores = n === 0 ? '0–3' : '4–7';
     return card({
-      role: n ? 'secondary' : '', glyph: 'chip', pair: n ? 'Sunny>Cookie12Sided' : 'Cookie9Sided>Sunny', i, title: 'Cluster ' + (n ? 1 : 0), sub: 'cores ' + cores,
+      role: n ? 'primary' : 'cpu', glyph: 'chip', pair: n ? 'Sunny>Cookie12Sided' : 'Cookie9Sided>Sunny', i, title: n ? 'Performance cluster' : 'Efficiency cluster', sub: 'Cores ' + cores,
       badge: '<span class="badge" id="cur-' + r + '">–</span>',
-      body: fEnum('gov' + n, { label: 'Governor', hint: 'Decides how the cluster picks a clock' }) + fRange(r, { label: 'Frequency bounds', hint: 'Lowest and highest clock the governor may use' }) +
+      body: fEnum('gov' + n, { label: 'Governor', hint: 'Controls how quickly clocks respond to load' }) + fRange(r, { label: 'Clock range', hint: 'Tap − / + to cap min or max clock' }) +
         '<div class="subhead">schedutil</div>' +
-        fNum('sup' + n, { label: 'Up rate limit', hint: 'Lower ramps up faster', min: 0, max: 20000, step: 100, unit: 'µs', na: 'Needs the schedutil governor' }) +
-        fNum('sdn' + n, { label: 'Down rate limit', hint: 'Lower cools down sooner', min: 0, max: 40000, step: 100, unit: 'µs', na: 'Needs the schedutil governor' }),
+        fNum('sup' + n, { label: 'Up delay', hint: 'Lower boosts faster on load spikes', min: 0, max: 20000, step: 100, unit: 'µs', na: 'Needs schedutil' }) +
+        fNum('sdn' + n, { label: 'Down delay', hint: 'Lower drops clocks faster when idle', min: 0, max: 40000, step: 500, unit: 'µs', na: 'Needs schedutil' }),
     });
   }
 
@@ -457,16 +473,16 @@
   }
 
   function buildGpu() {
-    return head('Graphics', 'GPU', 'Mali-G52 governor, boost behaviour and clock locks.') + '<div class="grid-auto">' +
-      card({ glyph: 'cube', pair: 'Clover4Leaf>SoftBurst', i: 0, title: 'Mali-G52', sub: 'Governor and boost', badge: '<span class="badge" id="cur-gpu">–</span>',
-        body: fEnum('ggov', { label: 'Governor', hint: 'DVFS policy of the GPU' }) +
-          fFreq('ghs', { label: 'High-speed clock', hint: 'Jump target under load' }) +
-          fNum('ghsl', { label: 'High-speed load', hint: 'Load that triggers the jump', min: 0, max: 100, step: 1, unit: '%' }) +
-          fNum('ghsd', { label: 'High-speed delay', hint: 'Samples before the jump', min: 0, max: 50, step: 1, unit: '' }) }) +
-      card({ role: 'secondary', glyph: 'clock', pair: 'Cookie9Sided>Sunny', i: 1, title: 'Timing and locks', sub: 'Polling, power tail and clock range',
-        body: fNum('gpoll', { label: 'DVFS polling', hint: 'How often the GPU load is sampled', min: 4, max: 500, step: 1, unit: 'ms' }) +
-          fNum('gpoff', { label: 'Autosuspend delay', hint: 'Keeps the GPU awake between frames', min: 0, max: 1000, step: 10, unit: 'ms' }) +
-          fRange('gpuR', { label: 'Clock lock', hint: 'Limit the lowest and highest GPU clock' }) }) + '</div>';
+    return head('Graphics', 'GPU', 'Mali-G52 governor, boost targets, and clock caps.') + '<div class="grid-auto">' +
+      card({ role: 'gpu', glyph: 'cube', pair: 'Clover4Leaf>SoftBurst', i: 0, title: 'Mali-G52', sub: 'Governor and boost', badge: '<span class="badge" id="cur-gpu">–</span>',
+        body: fEnum('ggov', { label: 'Governor', hint: 'How the GPU scales clocks' }) +
+          fFreq('ghs', { label: 'High-speed clock', hint: 'Jump clock under heavy load' }) +
+          fNum('ghsl', { label: 'High-speed load', hint: 'GPU load % needed to trigger boost', min: 0, max: 100, step: 1, unit: '%' }) +
+          fNum('ghsd', { label: 'High-speed delay', hint: 'Consecutive high-load samples before jumping', min: 0, max: 20, step: 1, unit: '' }) }) +
+      card({ role: 'cpu', glyph: 'clock', pair: 'Cookie9Sided>Sunny', i: 1, title: 'Timing and caps', sub: 'Polling, power tail, and clock range',
+        body: fNum('gpoll', { label: 'DVFS polling', hint: 'Interval between GPU load checks', min: 4, max: 100, step: 2, unit: 'ms' }) +
+          fNum('gpoff', { label: 'Autosuspend delay', hint: 'How long the GPU stays awake after a frame', min: 0, max: 500, step: 10, unit: 'ms' }) +
+          fRange('gpuR', { label: 'Clock range', hint: 'Tap − / + to cap min or max GPU clock' }) }) + '</div>';
   }
 
   function memTile(id, label, glyph, pair, i) {
@@ -478,10 +494,10 @@
     return head('Memory and storage', 'Memory', 'Bus frequency bounds, I/O scheduling and swap behaviour.') +
       '<div class="grid-2">' + memTile('ram', 'RAM used', 'ram', 'Cookie9Sided>Sunny', 0) + memTile('swap', 'Swap used', 'database', 'Gem>Pentagon', 1) + '</div>' +
       '<div class="grid-auto">' +
-      card({ glyph: 'ram', pair: 'Sunny>Cookie12Sided', i: 0, title: 'MIF bus', sub: 'Memory interface', badge: '<span class="badge" id="cur-mif">–</span>',
-        body: fRange('mifR', { label: 'Frequency bounds', hint: 'Raising the minimum trades battery for responsiveness' }) }) +
-      card({ role: 'secondary', glyph: 'chip', pair: 'Clover4Leaf>Sunny', i: 1, title: 'INT bus', sub: 'Internal interconnect', body: fRange('intR', { label: 'Frequency bounds', hint: 'Limits the internal bus clock' }) }) +
-      card({ role: 'tertiary', glyph: 'database', pair: 'Cookie9Sided>Sunny', i: 2, title: 'I/O and VM', sub: 'eMMC queue and swappiness',
+      card({ role: 'mem', glyph: 'ram', pair: 'Sunny>Cookie12Sided', i: 0, title: 'MIF bus', sub: 'Memory interface', badge: '<span class="badge" id="cur-mif">–</span>',
+        body: fRange('mifR', { label: 'Bus clock range', hint: 'Higher minimum uses more battery' }) }) +
+      card({ role: 'cpu', glyph: 'chip', pair: 'Clover4Leaf>Sunny', i: 1, title: 'INT bus', sub: 'Internal interconnect', body: fRange('intR', { label: 'Bus clock range', hint: 'Caps the internal bus clock' }) }) +
+      card({ role: 'gpu', glyph: 'database', pair: 'Cookie9Sided>Sunny', i: 2, title: 'I/O and VM', sub: 'eMMC queue and swappiness',
         body: fEnum('iosched', { label: 'I/O scheduler', hint: 'Request ordering for the eMMC' }) +
           fNum('ra', { label: 'Read-ahead', hint: 'Prefetch size', min: 0, max: 2048, step: 32, unit: 'KB' }) +
           fNum('nrq', { label: 'Queue depth', hint: 'nr_requests', min: 4, max: 512, step: 4, unit: '' }) +
@@ -494,7 +510,7 @@
 
   function buildSystem() {
     return head('Device', 'System', 'Smart thermal guard, touch boost, the boot profile and every thermal zone.') + '<div class="grid-auto">' +
-      card({ role: 'primary', glyph: 'thermo', pair: 'Cookie9Sided>Sunny', i: 0, title: 'Smart thermal', sub: 'Adaptive CPU and GPU ceiling guard',
+      card({ role: 'thermal', glyph: 'thermo', pair: 'Cookie9Sided>Sunny', i: 0, title: 'Smart thermal', sub: 'Adaptive CPU and GPU ceiling guard',
         badge: '<span class="badge" id="cur-vth">–</span>',
         body: fBool('vthEn', { label: 'Adaptive guard', hint: 'Steps CPU/GPU ceilings smoothly before the SoC overheats' }) +
           fEnum('vthProf', { label: 'Thermal profile', hint: 'Cool (-4 °C), Balanced (default), or Performance (+4 °C)' }) }) +
@@ -576,10 +592,16 @@
     const R = RANGES[rid], d = $('[data-dual="' + rid + '"]'); if (!d) return;
     const opts = S.opts[R.min] || []; if (opts.length < 2) return;
     const a = idxOf(opts, S.val[R.min]), b = idxOf(opts, S.val[R.max]), n = opts.length - 1;
-    const ins = $$('input', d); ins[0].value = a; ins[1].value = b;
+    const un = !S.ok[R.min] || !S.ok[R.max];
     d.style.setProperty('--a', a / n); d.style.setProperty('--b', b / n);
-    const rr = $('[data-rr="' + rid + '"]'); if (rr) { rr.children[0].textContent = fmtF(opts[a]); rr.children[2].textContent = fmtF(opts[b]); }
-    const f = d.closest('.field'); if (f) f.toggleAttribute('data-unsupported', !S.ok[R.min] || !S.ok[R.max]);
+    const vmin = $('[data-bval="' + rid + '-min"]', d), vmax = $('[data-bval="' + rid + '-max"]', d);
+    if (vmin) vmin.textContent = fmtF(opts[a]);
+    if (vmax) vmax.textContent = fmtF(opts[b]);
+    $$('[data-bound="' + rid + '"]', d).forEach((btn) => {
+      const end = btn.dataset.end, dir = +btn.dataset.dir;
+      btn.disabled = un || (end === 'min' ? (dir < 0 ? a <= 0 : a >= b) : (dir < 0 ? b <= a : b >= n));
+    });
+    const f = d.closest('.field'); if (f) f.toggleAttribute('data-unsupported', un);
   }
 
   function setPf(sl) { const mn = +sl.min, mx = +sl.max; sl.style.setProperty('--pf', mx > mn ? (sl.value - mn) / (mx - mn) : 0); }
@@ -622,6 +644,37 @@
   }
 
   function onClick(e) {
+    const sk = e.target.closest('[data-step-k]');
+    if (sk) {
+      const id = sk.dataset.stepK, dir = +sk.dataset.stepDir, amt = +sk.dataset.stepAmt || 1;
+      const mn = +sk.dataset.stepMin, mx = +sk.dataset.stepMax;
+      const cur = num(S.val[id]);
+      const next = Math.max(mn, Math.min(mx, (isNaN(cur) ? mn : cur) + dir * amt));
+      S.val[id] = String(Math.round(next));
+      syncField(id); refreshDirty();
+      return;
+    }
+    const sf = e.target.closest('[data-step-f]');
+    if (sf) {
+      const id = sf.dataset.stepF, dir = +sf.dataset.stepDir, opts = S.opts[id] || [];
+      if (!opts.length) return;
+      const i = Math.max(0, Math.min(opts.length - 1, idxOf(opts, S.val[id]) + dir));
+      S.val[id] = opts[i];
+      syncField(id); refreshDirty();
+      return;
+    }
+    const sb = e.target.closest('[data-bound]');
+    if (sb) {
+      const rid = sb.dataset.bound, end = sb.dataset.end, dir = +sb.dataset.dir;
+      const R = RANGES[rid], opts = S.opts[R.min] || [];
+      if (opts.length < 2) return;
+      let a = idxOf(opts, S.val[R.min]), b = idxOf(opts, S.val[R.max]);
+      if (end === 'min') a = Math.max(0, Math.min(b, a + dir));
+      else b = Math.max(a, Math.min(opts.length - 1, b + dir));
+      S.val[R.min] = opts[a]; S.val[R.max] = opts[b];
+      syncDual(rid); refreshDirty();
+      return;
+    }
     const a = e.target.closest('[data-act]');
     if (a) {
       const act = a.dataset.act;
@@ -883,7 +936,7 @@
   function chrome() {
     const mp = $('#mark-path'); if (mp) mp.setAttribute('d', SH.paths.Cookie9Sided || '');
     [['decor-a', 'Cookie12Sided'], ['decor-b', 'SoftBurst'], ['decor-c', 'Clover4Leaf']].forEach(([id, n]) => { const e = $('#' + id); if (e) e.setAttribute('d', SH.paths[n] || ''); });
-    $('svg defs').insertAdjacentHTML('beforeend', '<linearGradient id="spark-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e37e81" stop-opacity=".34"/><stop offset="1" stop-color="#e37e81" stop-opacity="0"/></linearGradient>');
+    $('svg defs').insertAdjacentHTML('beforeend', '<linearGradient id="spark-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a95" stop-opacity=".34"/><stop offset="1" stop-color="#ff8a95" stop-opacity="0"/></linearGradient>');
     const onScroll = () => $('#header').toggleAttribute('data-lifted', window.scrollY > 6);
     addEventListener('scroll', onScroll, { passive: true }); onScroll();
     // Hide the bottom chrome while a text field has focus so the keyboard keeps room.
@@ -944,7 +997,36 @@
     // Fill the console log with what already happened.
     const c = $('#console'); logLines.forEach((l) => c.appendChild(logLine(l)));
 
-    host.addEventListener('input', onInput);
+    // Touch scroll-guard: if a touch on a range slider moves vertically to scroll, restore its pre-touch value.
+    let slGuard = null;
+    host.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch' || !e.target.matches('input.slider')) return;
+      const t = e.target, id = t.dataset.k || t.dataset.f;
+      slGuard = { el: t, id, isF: !!t.dataset.f, prevVal: S.val[id], prevIdx: t.value, x: e.clientX, y: e.clientY, locked: null };
+    }, { passive: true });
+    host.addEventListener('pointermove', (e) => {
+      if (!slGuard || slGuard.locked) return;
+      const dx = Math.abs(e.clientX - slGuard.x), dy = Math.abs(e.clientY - slGuard.y);
+      if (dy > 8 && dy > dx * 1.2) {
+        slGuard.locked = 'scroll';
+        S.val[slGuard.id] = slGuard.prevVal;
+        slGuard.el.value = slGuard.prevIdx;
+        syncField(slGuard.id); refreshDirty();
+      } else if (dx > 8) {
+        slGuard.locked = 'drag';
+      }
+    }, { passive: true });
+    const clearGuard = () => { slGuard = null; };
+    addEventListener('pointerup', clearGuard, { passive: true });
+    addEventListener('pointercancel', clearGuard, { passive: true });
+
+    host.addEventListener('input', (e) => {
+      if (slGuard && slGuard.el === e.target && slGuard.locked === 'scroll') {
+        slGuard.el.value = slGuard.prevIdx;
+        return;
+      }
+      onInput(e);
+    });
     host.addEventListener('change', onChange);
     document.addEventListener('click', (e) => { onClick(e); const n = e.target.closest('[data-nav]'); if (n) go(n.dataset.nav); });
     $('#btn-apply').addEventListener('click', () => apply());

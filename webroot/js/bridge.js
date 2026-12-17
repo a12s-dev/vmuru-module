@@ -129,7 +129,7 @@
     ];
     return lines.join('\n');
   }
-  const demoInfo = () => 'model|SM-A127F\nsku|a12s\namp|sma1303\nandroid|16\nkernel|4.19.191-Vmuru-v2.3\nselinux|Permissive\nup|' + (86400 + sim.t) + '\nsoc|exynos850\nprop|id=vmuru-ui\nname=Vmuru Tuner\nversion=2.3\nversionCode=5\nauthor=varifocal';
+  const demoInfo = () => 'model|SM-A127F\nsku|a12s\namp|sma1303\nandroid|16\nkernel|4.19.191-Vmuru-v2.3\nselinux|Permissive\nup|' + (86400 + sim.t) + '\nsoc|exynos850\nprop|id=vmuru-ui\nname=Vmuru Tuner\nversion=2.4\nversionCode=6\nauthor=varifocal';
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   /* public */
