@@ -1,126 +1,157 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="en" data-theme="dark">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#111318">
-<meta name="color-scheme" content="dark">
-<title>Vmuru Tuner</title>
-<link rel="preload" href="fonts/google-sans-flex.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/system.css">
-<link rel="stylesheet" href="css/app.css">
-<script>
-  (function () {
-    var r = document.documentElement, rd = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
-    var raw = rd('motion') || 'expressive', pref = raw === 'full' ? 'expressive' : raw;
-    if (pref !== 'expressive' && pref !== 'standard' && pref !== 'lite') pref = 'expressive';
-    r.dataset.motionPref = pref;
-    r.dataset.motion = pref;
-  })();
-</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111318" id="meta-theme">
+  <title>Vmuru Tuner</title>
+  <link rel="stylesheet" href="css/aosp.css">
 </head>
 <body>
+  <!-- Inline SVG sprite: clean Material Symbols Rounded glyphs (zero external network fetches) -->
+  <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+    <defs>
+      <linearGradient id="spark-grad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="currentColor" stop-opacity=".28"/>
+        <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+      </linearGradient>
+      <symbol id="i-pulse" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l2.5-7 4 14 2.5-7h5"/></symbol>
+      <symbol id="i-chip" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M3 9h2m-2 6h2m14-6h2m-2 6h2"/></symbol>
+      <symbol id="i-gpu" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3zm0 9 8-4.5M12 12v9M12 12 4 7.5"/></symbol>
+      <symbol id="i-ram" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M7 11v2m5-2v2m5-2v2M7 17v2m5-2v2m5-2v2"/></symbol>
+      <symbol id="i-tune" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h8m4 0h4M4 17h4m4 0h8"/><circle cx="14" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m8 10 3 2.5L8 15m5 0h3"/></symbol>
+      <symbol id="i-thermo" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/></symbol>
+      <symbol id="i-battery" viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M21 10.5v3"/></symbol>
+      <symbol id="i-leaf" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M19 5c-7 0-13 4-13 12 0 1 .2 1.8.5 2.5C14.5 19.5 19 14 19 5zM6 19c2.5-3 5.5-5.5 9-7.5"/></symbol>
+      <symbol id="i-balance" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v16M5 8h14M7 20h10M4 14l2.5-6L9 14a2.5 2.5 0 0 1-5 0zm11 0 2.5-6L20 14a2.5 2.5 0 0 1-5 0z"/></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M13 2 4.5 13H12l-1 9 8.5-11H12l1-9z"/></symbol>
+      <symbol id="i-gamepad" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6.5 9h11a3.5 3.5 0 0 1 3.4 4.3l-.9 3.6a2.3 2.3 0 0 1-4 .9l-1.5-1.8h-5L8 17.8a2.3 2.3 0 0 1-4-.9l-.9-3.6A3.5 3.5 0 0 1 6.5 9zM8 12v2m-1-1h2m6.5-.5h.01M17 13.5h.01"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M20 12a8 8 0 1 1-2.3-5.6L20 8.5M20 4v4.5h-4.5"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m6-7-7 7 7 7"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 11v5m0-8h.01"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 12h12"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 6v12M6 12h12"/></symbol>
+      <symbol id="i-save" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 7h16m-10 4v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M14 3v5h5M9 13h6m-6 4h4"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m20 20-3.5-3.5"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+      <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 8h3l1.5-2.5h7L17 8h3a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 8z"/><circle cx="12" cy="13.5" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3 5 6v6c0 4.5 3 8.1 7 9.5 4-1.4 7-5 7-9.5V6l-7-3z"/></symbol>
+      <symbol id="i-speed" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4.5 17a8.5 8.5 0 1 1 15 0M12 14l4-4"/></symbol>
+    </defs>
+  </svg>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-7 5 14 2.5-7h4"/></symbol><symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5"/><rect x="10" y="10" width="4" height="4" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></symbol><symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3 4.5 7.2v9.6L12 21l7.5-4.2V7.2z"/><path d="M4.5 7.2 12 11.5l7.5-4.3M12 11.5V21"/></symbol><symbol id="i-ram" viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="9.5" rx="2.2"/><path d="M7 16v2.5M12 16v2.5M17 16v2.5M7.5 10.5v1M12 10.5v1M16.5 10.5v1"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h8.5M17.5 7H20M4 17h2.5M11.5 17H20"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></symbol><symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3.2"/><path d="m7.5 10 3 2.4-3 2.4M13 15h3.8"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M5.5 4h10.8L20 7.7V18.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4z"/><path d="M8 4v4.5h7V4M8 20v-6h8v6"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v4.2h-4.2"/></symbol><symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol><symbol id="i-thermo" viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 10v6.5"/></symbol><symbol id="i-battery" viewBox="0 0 24 24"><rect x="3" y="7.5" width="16" height="9" rx="2.5"/><path d="M21.5 11v2M7 12h4"/></symbol><symbol id="i-leaf" viewBox="0 0 24 24"><path d="M6 19C5 10 11 5 19 5c0 8-5 14-13 14z"/><path d="M6 19c2-4 5-7 9-9"/></symbol><symbol id="i-balance" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/></symbol><symbol id="i-gamepad" viewBox="0 0 24 24"><path d="M7.5 8h9a4 4 0 0 1 3.9 4.8l-.7 3.4a2.2 2.2 0 0 1-3.9.8L14.6 15H9.4l-1.2 2a2.2 2.2 0 0 1-3.9-.8l-.7-3.4A4 4 0 0 1 7.5 8z"/><path d="M8 10.5v3M6.5 12h3M15.5 11.3h.01M17.5 13h.01"/></symbol><symbol id="i-sparkle" viewBox="0 0 24 24"><path d="m12 3 2 6 6 3-6 3-2 6-2-6-6-3 6-3z"/></symbol><symbol id="i-motion-off" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m5.8 5.8 12.4 12.4"/></symbol><symbol id="i-auto" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 0 1-13.2 4.9M4.5 12a7.5 7.5 0 0 1 13.2-4.9"/><path d="M17.8 3.5v4h-4M6.2 20.5v-4h4"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8h.01"/></symbol><symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2h.01"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol><symbol id="i-touch" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M7.7 7.7a6.1 6.1 0 0 0 0 8.6M16.3 7.7a6.1 6.1 0 0 1 0 8.6M4.7 4.7a10.4 10.4 0 0 0 0 14.6M19.3 4.7a10.4 10.4 0 0 1 0 14.6"/></symbol><symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M10.5 18.5h3"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 3 7.5 3v5.5c0 4.6-3 8-7.5 9.5-4.5-1.5-7.5-4.9-7.5-9.5V6z"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3.5h6.5L19 9v10.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1z"/><path d="M13.5 3.5V9H19"/></symbol><symbol id="i-speed" viewBox="0 0 24 24"><path d="M4.2 17a8.5 8.5 0 1 1 15.6 0"/><path d="m12 13 4-4.5"/></symbol><symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.5-2h4l1.5 2h2A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.5"/></symbol><symbol id="i-net" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.5 12h17M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></symbol></defs></svg>
-
-<a class="skip-link btn btn-filled" href="#main">Skip to content</a>
-
-<header class="site-header" id="header">
-  <div class="top-bar">
-    <nav class="trail" aria-label="Vmuru Tuner">
-      <button class="brand state morph-host" id="brand" type="button" aria-label="Device and module info">
-        <span class="mark" aria-hidden="true">
-          <img class="brand-logo" src="img/logo.png" alt="" width="34" height="34" decoding="async">
-        </span>
-        <span class="name">Vmuru</span>
+  <!-- AOSP Top App Bar -->
+  <header class="top-bar" id="top-bar">
+    <div class="top-bar-inner">
+      <button class="icon-btn" id="btn-back" type="button" hidden aria-label="Back">
+        <svg class="ic"><use href="#i-back"/></svg>
       </button>
-      <svg class="icon sep hide-mobile" style="--icon-size:20px" aria-hidden="true"><use href="#i-chevron-right"/></svg>
-      <span class="crumb-chip hide-mobile">
-        <span class="chip-icon" aria-hidden="true"><svg class="icon" style="--icon-size:18px"><use href="#i-phone"/></svg></span>
-        <span class="chip-text"><span class="chip-name" id="dev-name">Galaxy A12s</span><span class="chip-sub" id="kernel-ver">Connecting…</span></span>
-      </span>
-    </nav>
-    <button class="btn btn-tonal motion-toggle" type="button" data-motion-toggle aria-label="Switch motion mode">
-      <svg class="icon" data-motion-icon aria-hidden="true"><use href="#i-sparkle"/></svg>
-      <span class="motion-text"><span data-motion-label>Expressive</span></span>
-    </button>
-  </div>
-  <div class="header-wavy" id="busy" aria-hidden="true"><div class="wavy-progress wavy-linear compact" data-wavy="indeterminate"><svg class="wavy-canvas" viewBox="0 0 100 12" preserveAspectRatio="none"><path class="wavy-track"/><path class="wavy-active"/></svg></div></div>
-</header>
-
-<main id="main">
-  <div class="boot" id="boot">
-    <div class="loading-indicator contained big" role="progressbar" aria-label="Connecting to KernelSU" data-loading-indicator><svg viewBox="0 0 1 1" aria-hidden="true"><path d=""/></svg></div>
-    <p class="boot-text">Connecting to KernelSU…</p>
-  </div>
-
-  <div class="empty" id="nosu" hidden>
-    <span class="shape-icon morph-host" data-morph="Gem>Pentagon" data-alive style="--shape-icon-size:72px;--shape-bg:var(--md-sys-color-error-container);--shape-fg:var(--md-sys-color-on-error-container)"><svg class="shape-bg" viewBox="0 0 1 1"><path d=""/></svg><svg class="icon"><use href="#i-warning"/></svg></span>
-    <h1 class="empty-title">KernelSU bridge not found</h1>
-    <p class="lede">Open this page from the <b>WebUI</b> button in KernelSU or SukiSU. In a browser, add <code>?demo</code> to the URL to preview with sample data.</p>
-  </div>
-
-  <div id="panels" hidden></div>
-</main>
-
-<div class="dock" id="dock" hidden role="region" aria-label="Unsaved changes">
-  <div class="dock-info">
-    <span class="dock-dot" aria-hidden="true"></span>
-    <span class="dock-text"><b id="dock-count">0 changes</b><span id="dock-sub">Not applied</span></span>
-  </div>
-  <div class="dock-actions">
-    <button class="btn btn-xs btn-text" type="button" id="btn-discard">Discard</button>
-    <button class="btn btn-xs btn-tonal" type="button" id="btn-apply"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Apply</button>
-    <button class="btn btn-xs btn-filled" type="button" id="btn-save"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>Save</button>
-  </div>
-</div>
-
-<nav class="floating-toolbar" id="toolbar" aria-label="Sections" hidden>
-  <ul id="toolbar-list"></ul>
-</nav>
-
-<div class="snackbar" id="toast" role="status" aria-live="polite"><span id="toast-text"></span></div>
-
-<dialog class="xcard-dialog" id="dlg-info" aria-labelledby="dlg-info-title">
-  <div class="xdialog-head">
-    <svg class="xdialog-decor-a decor" viewBox="0 0 1 1" aria-hidden="true"><path id="decor-a" d=""/></svg>
-    <svg class="xdialog-decor-b decor" viewBox="0 0 1 1" aria-hidden="true" style="--spin:42s"><path id="decor-b" d=""/></svg>
-    <div class="xdialog-head-top">
-      <img class="dialog-logo" src="img/logo.png" alt="Vmuru Logo" width="52" height="52" decoding="async">
-      <button class="btn btn-icon btn-m xdialog-close" type="button" data-close aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+      <button class="brand" id="brand" type="button" aria-label="Device and module info">
+        <img class="brand-logo" src="img/logo.png" alt="" width="32" height="32">
+        <div class="brand-text">
+          <span class="brand-title" id="bar-title">Vmuru Tuner</span>
+          <span class="brand-sub" id="bar-sub">Connecting…</span>
+        </div>
+      </button>
+      <div class="top-actions">
+        <button class="icon-btn" id="btn-console" type="button" aria-label="Root console" title="Root console">
+          <svg class="ic"><use href="#i-terminal"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-reload" type="button" data-act="reload" aria-label="Reload from device" title="Reload from device">
+          <svg class="ic"><use href="#i-refresh"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-theme" type="button" aria-label="Toggle theme" title="Toggle theme">
+          <svg class="ic" id="ic-theme"><use href="#i-sun"/></svg>
+        </button>
+      </div>
     </div>
-    <div class="xdialog-titles">
-      <span class="xdialog-kicker">Module</span>
-      <h2 class="xdialog-title" id="dlg-info-title">Vmuru Tuner</h2>
-      <p class="xdialog-summary" id="dlg-info-sum">Exynos 850 kernel tuner</p>
-    </div>
-  </div>
-  <div class="xdialog-body" id="dlg-info-body"></div>
-</dialog>
+    <div class="busy-bar" aria-hidden="true"><span></span></div>
+  </header>
 
-<dialog class="xcard-dialog role-secondary" id="dlg-confirm" aria-labelledby="dlg-confirm-title">
-  <div class="xdialog-head">
-    <svg class="xdialog-decor-a decor" viewBox="0 0 1 1" aria-hidden="true"><path id="decor-c" d=""/></svg>
-    <div class="xdialog-head-top">
-      <span class="shape-icon" data-morph="Gem>Pentagon" data-alive aria-hidden="true"><svg class="shape-bg" viewBox="0 0 1 1"><path d=""/></svg><svg class="icon"><use href="#i-trash"/></svg></span>
-      <button class="btn btn-icon btn-m xdialog-close" type="button" data-close aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
-    </div>
-    <div class="xdialog-titles">
-      <h2 class="xdialog-title" id="dlg-confirm-title">Delete saved profile?</h2>
-      <p class="xdialog-summary" id="dlg-confirm-sum"></p>
-    </div>
-  </div>
-  <div class="xdialog-body">
-    <div class="button-group fill">
-      <button class="btn btn-m btn-standard" type="button" data-close>Cancel</button>
-      <button class="btn btn-m btn-filled" type="button" id="dlg-confirm-ok">Delete</button>
-    </div>
-  </div>
-</dialog>
+  <!-- Main Content -->
+  <main class="shell" id="main">
+    <!-- Loading state -->
+    <section class="state-card" id="boot">
+      <div class="spinner" aria-hidden="true"></div>
+      <h2>Reading device</h2>
+      <p>Querying Vmuru kernel sysfs nodes…</p>
+    </section>
 
-<script src="js/shapes.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/bridge.js"></script>
-<script src="js/app.js"></script>
+    <!-- No KernelSU bridge state -->
+    <section class="state-card" id="nosu" hidden>
+      <div class="state-icon">
+        <svg class="ic"><use href="#i-shield"/></svg>
+      </div>
+      <h2>KernelSU bridge required</h2>
+      <p>Open <b>Vmuru Tuner</b> from the WebUI button inside KernelSU or SukiSU Manager to tune live kernel values.</p>
+      <a class="btn btn-filled" href="?demo">Preview demo mode</a>
+    </section>
+
+    <!-- Dynamic Panels -->
+    <div id="panels" hidden></div>
+  </main>
+
+  <!-- AOSP Pending Changes Bar (docked cleanly above Bottom Navigation Bar) -->
+  <aside class="action-bar" id="action-bar" aria-live="polite" hidden>
+    <div class="action-bar-inner">
+      <div class="action-meta">
+        <span class="action-dot" aria-hidden="true"></span>
+        <div>
+          <div class="action-count" id="dock-count">0 changes</div>
+          <div class="action-sub" id="dock-sub">Unapplied</div>
+        </div>
+      </div>
+      <div class="action-btns">
+        <button class="btn btn-text" id="btn-discard" type="button">Discard</button>
+        <button class="btn btn-tonal" id="btn-apply" type="button">Apply</button>
+        <button class="btn btn-filled" id="btn-save" type="button">Save</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- AOSP Material 3 Bottom Navigation Bar (5 destinations) -->
+  <nav class="nav-bar" id="nav-bar" aria-label="Navigation" hidden>
+    <ul class="nav-list" id="nav-list"></ul>
+  </nav>
+
+  <!-- AOSP Snackbar -->
+  <div class="snackbar" id="toast" role="status" aria-live="polite">
+    <span id="toast-text"></span>
+  </div>
+
+  <!-- AOSP Dialog: Device Info -->
+  <dialog class="aosp-dialog" id="dlg-info" aria-labelledby="dlg-info-title">
+    <div class="dlg-head">
+      <h2 id="dlg-info-title">Vmuru Tuner</h2>
+      <p id="dlg-info-sum">Galaxy A12s / M12 · Exynos 850</p>
+    </div>
+    <div class="dlg-body" id="dlg-info-body"></div>
+    <div class="dlg-foot">
+      <button class="btn btn-text" type="button" data-close>Close</button>
+    </div>
+  </dialog>
+
+  <!-- AOSP Dialog: Confirm Delete Boot Profile -->
+  <dialog class="aosp-dialog" id="dlg-confirm" aria-labelledby="dlg-confirm-title">
+    <div class="dlg-head">
+      <h2 id="dlg-confirm-title">Delete boot profile?</h2>
+      <p id="dlg-confirm-sum"></p>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn btn-text" type="button" data-close>Cancel</button>
+      <button class="btn btn-danger" id="dlg-confirm-ok" type="button">Delete</button>
+    </div>
+  </dialog>
+
+  <script src="js/bridge.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

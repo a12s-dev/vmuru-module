@@ -8,24 +8,20 @@
 
 KernelSU WebUI for tuning the Vmuru kernel on the Galaxy A12s and M12 (`SM-A127F` / `SM-M127F`, Exynos 850).
 
-## What changed in 2.4
+## What changed in 3.0
 
-The WebUI now runs in Expressive motion by default without burning CPU while idle. Previous builds kept four wavy SVG meters redrawing every frame in JavaScript and ran `getBoundingClientRect()` loops on every tap, which felt sluggish on Cortex-A55 cores. Motion now relies on CSS spring transitions, and wavy meters only redraw when a value changes.
+The WebUI has been completely rebuilt from scratch using authentic **AOSP Material 3 (Android 16/17 Settings & SystemUI)** components and stripped of all heavy website CSS, spinning decorative SVG blobs, morphing shapes, and JavaScript animation loops:
 
-All button groups, connected segments, quick chips, dock actions, and bottom navigation tabs expand on hover or press and push adjacent items aside on the spatial spring.
-
-Sliders are much harder to misclick on a phone:
-- Every numeric and frequency slider has flanking `−` and `+` buttons for single-step taps.
-- Vertical touch scrolling over a slider restores its pre-touch value instead of jumping the handle.
-- Frequency bounds replace the old overlapping dual-thumb slider with a visual range bar and separate Min/Max steppers.
-
-Color roles were split out of the old single-hue dark-red wash onto a neutral dark surface (`#111318`) with separate accents per subsystem: coral for primary actions, indigo for CPU and navigation, mint-teal for GPU and cool thermals, amber for warm states and memory bus, and violet for Smart Thermal.
+- **Half the code, zero idle overhead:** Replaced ~231 KB of CSS/JS (`system.css`, `app.css`, `shapes.js`, `ui.js`) with a single `aosp.css` stylesheet, pure-CSS GPU-accelerated linear meters, zero background `requestAnimationFrame` loops, zero tap-time DOM ripple injection, and tab-aware polling that pauses automatically when inactive.
+- **Authentic AOSP Settings layout:** Android 16 grouped preference cards (`20px`/`4px` nested corners), calm AOSP neutral dark & light themes with a Top App Bar toggle, clean 5-tab M3 Bottom Navigation Bar (`Status`, `CPU`, `GPU`, `Memory`, `System`), and a dedicated Root Console sub-page in the Top App Bar.
+- **Crisp AOSP controls:** Native M3 Switch with check thumb, thick-track AOSP sliders with `−`/`+` precision steppers and vertical touch scroll-guard, wrapping FilterChips for long governor lists, connected segmented controls for presets/profiles, and a docked unapplied-changes bar (`Discard` / `Apply` / `Save`) that never overlaps content.
+- **Live Camera TDNR switch:** Reads `persist.vendor.vmuru.tdnr` directly so the System tab shows and toggles its actual state.
 
 ## Smart thermal (2.3+)
 
 - Toggle `/sys/module/vmuru_thermal/parameters/enabled` and switch between **Cool**, **Balanced**, and **Performance** thermal profiles in the System tab.
-- Live status shows the current `vmuru_thermal` stage (`Burst`, `Stock peak`, `Sustained`, `Hot`, `Thermal guard`) in the hero header.
-- `service.sh` and the Eco / Balanced / Perf / Gaming presets match the updated Vmuru defaults (`6000 µs` schedutil down delay, `598 MHz` Mali high-speed clock at `75%` load, `delay=1`, `50 ms` autosuspend).
+- Live status shows the current `vmuru_thermal` stage (`Burst`, `Stock peak`, `Sustained`, `Hot`, `Thermal guard`) in the Status header.
+- `service.sh` and the Eco / Balanced / Perf / Gaming presets match the Vmuru defaults (`6000 µs` schedutil down delay, `598 MHz` Mali high-speed clock at `75%` load, `delay=1`, `50 ms` autosuspend).
 
 ## Install
 
@@ -38,14 +34,12 @@ To preview in a desktop or phone browser without root, serve `webroot/` and open
 ```
 module.prop   customize.sh   apply.sh   service.sh   action.sh   README.md
 webroot/
-  index.html            shell and inline SVG icons
-  css/system.css        M3 Expressive tokens, springs, and button groups
-  css/app.css           tuner layout, steppers, frequency bounds, and toolbar
-  js/ui.js              motion toggle, ripples, shape morphs, on-demand wavy meters
+  index.html            AOSP shell and inline Material SVG symbols
+  css/aosp.css          AOSP Material 3 dark/light tokens, SettingsLib groups, controls
   js/bridge.js          batched ksu.exec root bridge and demo device
-  js/app.js             knob schema, scroll-guarded sliders, apply/save logic
-  js/shapes.js          Material shape paths (Apache-2.0, material-shapes-ts)
+  js/app.js             knob schema, scroll-guarded sliders, telemetry, apply/save logic
   fonts/                Google Sans Flex (OFL)
+  img/                  module icon
 ```
 
 Module code © 2026 Varifocal, AGPL-3.0-or-later.

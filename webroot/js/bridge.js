@@ -4,10 +4,6 @@
  * Root access layer. In the KernelSU / SukiSU manager it talks to the `ksu`
  * WebView bridge; with `?demo` in the URL it runs against a simulated device so
  * the UI can be previewed in any browser.
- *
- * Everything the app needs is done in as few shell spawns as possible
- * (batched reads, batched writes, one stats script), because each ksu.exec call
- * is a JNI round-trip plus a process spawn.
  */
 (function () {
   'use strict';
@@ -79,7 +75,7 @@
   const MALI = '/sys/devices/platform/11500000.mali', GPU = '/sys/kernel/gpu';
   const MIF = '/sys/class/devfreq/17000010.devfreq_mif', INT = '/sys/class/devfreq/17000020.devfreq_int';
   const VTH = '/sys/module/vmuru_thermal/parameters';
-  let sim = { t: 0 }, savedCfg = null, savedAt = 0;
+  let sim = { t: 0, tdnr: '0' }, savedCfg = null, savedAt = 0;
   if (demo) {
     for (const [n, tbl] of [[0, cpuL], [4, cpuB]]) {
       set(CL(n) + '/scaling_available_governors', 'schedutil performance powersave conservative ondemand userspace');
@@ -108,6 +104,7 @@
     set('/sys/class/input_booster/enable_event', 1); set('/sys/class/input_booster/touch/head', '500 1066000 1274000 0');
     set('/sys/class/input_booster/touch/tail', '300 754000 858000 0');
     set('/proc/sys/kernel/osrelease', '4.19.191-Vmuru-v2.3');
+    set('/data/adb/modules/vmuru-ui/module.prop', 'id=vmuru-ui\nname=Vmuru Tuner\nversion=3.0\nversionCode=7\nauthor=varifocal');
   }
   const wander = (base, amp, sp, ph) => base + Math.sin(sim.t * sp + ph) * amp + (Math.random() - 0.5) * amp * 0.25;
   function demoStats() {
@@ -129,7 +126,7 @@
     ];
     return lines.join('\n');
   }
-  const demoInfo = () => 'model|SM-A127F\nsku|a12s\namp|sma1303\nandroid|16\nkernel|4.19.191-Vmuru-v2.3\nselinux|Permissive\nup|' + (86400 + sim.t) + '\nsoc|exynos850\nprop|id=vmuru-ui\nname=Vmuru Tuner\nversion=2.4\nversionCode=6\nauthor=varifocal';
+  const demoInfo = () => 'model|SM-A127F\nsku|a12s\namp|sma1303\ntdnr|' + sim.tdnr + '\nandroid|16\nkernel|4.19.191-Vmuru-v2.3\nselinux|Permissive\nup|' + (86400 + sim.t) + '\nsoc|exynos850';
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   /* public */
@@ -137,26 +134,27 @@
     mode: real ? 'ksu' : demo ? 'demo' : 'none',
     available: real || demo,
 
-    /** Run a shell script and return stdout. */
     async run(script) {
       if (real) return (await exec(script)).stdout;
-      await sleep(30);
+      await sleep(25);
       if (/\bZ\|/.test(script) && /meminfo/.test(script)) return demoStats();
       if (/model\|/.test(script)) return demoInfo();
+      const setTdnr = /setprop\s+persist\.vendor\.vmuru\.tdnr\s+([01])/.exec(script);
+      if (setTdnr) { sim.tdnr = setTdnr[1]; return ''; }
+      if (/getprop\s+persist\.vendor\.vmuru\.tdnr/.test(script)) return sim.tdnr;
       return '';
     },
-    /** Raw single command with errno (used by the console). */
-    async sh(cmd) { if (real) return exec(cmd); await sleep(30); return { errno: 0, stdout: '', stderr: '' }; },
+    async sh(cmd) { if (real) return exec(cmd); await sleep(25); return { errno: 0, stdout: '', stderr: '' }; },
 
     async readMany(paths) {
       if (real) return realReadMany(paths);
-      await sleep(80);
+      await sleep(50);
       const o = {}; paths.forEach((p) => { o[p] = Object.prototype.hasOwnProperty.call(fs, p) ? fs[p] : null; });
       return o;
     },
     async writeMany(writes) {
       if (real) return realWriteMany(writes);
-      await sleep(180);
+      await sleep(100);
       return writes.map((w) => {
         if (!Object.prototype.hasOwnProperty.call(fs, w.path)) return false;
         const v = String(w.val).trim();
@@ -172,8 +170,8 @@
 
     async fileInfo(path) { if (real) return realFileInfo(path); return savedCfg ? { exists: true, mtime: savedAt, size: savedCfg.length } : { exists: false }; },
     async readFile(path) { if (real) return (await exec('cat ' + q(path) + ' 2>/dev/null')).stdout; return savedCfg || ''; },
-    async saveFile(path, text) { if (real) return realSaveFile(path, text); await sleep(120); savedCfg = text; savedAt = Date.now(); return true; },
-    async deleteFile(path) { if (real) return (await exec('rm -f ' + q(path))).errno === 0; await sleep(80); savedCfg = null; return true; },
+    async saveFile(path, text) { if (real) return realSaveFile(path, text); await sleep(80); savedCfg = text; savedAt = Date.now(); fs[path] = text; return true; },
+    async deleteFile(path) { if (real) return (await exec('rm -f ' + q(path))).errno === 0; await sleep(60); savedCfg = null; delete fs[path]; return true; },
 
     toast(msg) { if (real && window.ksu.toast) { try { window.ksu.toast(msg); } catch (e) {} } },
     q,
